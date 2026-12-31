@@ -1,0 +1,1440 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLG Reach – Clinic AI Receptionist (Demo)</title>
+<style>
+:root{
+  --bg:#f4f6f9; --surface:#fff; --line:#e3e7ee; --text:#17202b; --muted:#5f6b7a; --faint:#8a94a3;
+  --brand:#0f766e; --brand-2:#0d9488; --brand-soft:#e6f4f2;
+  --blue:#257de0; --blue-soft:#e8f1fc; --green:#008a17; --green-soft:#e5f4e8; --amber:#b77900; --amber-soft:#fdf3dc;
+  --red:#d33a3b; --red-soft:#fdeaea; --violet:#6a4ce2; --violet-soft:#efebfc; --gray-soft:#eef0f3;
+  --wa:#075e54; --wa-bg:#efeae2; --wa-out:#d9fdd3;
+  --radius:12px; --shadow:0 1px 2px rgba(16,24,40,.06),0 1px 3px rgba(16,24,40,.08);
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%}
+body{font:14px/1.45 "Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;color:var(--text);background:var(--bg)}
+button{font:inherit;cursor:pointer}
+input,select,textarea{font:inherit;color:inherit}
+.app{display:grid;grid-template-columns:224px 1fr auto;height:100vh;overflow:hidden}
+
+/* sidebar */
+.sidebar{background:#0b2e2b;color:#cfe3e0;display:flex;flex-direction:column;padding:16px 12px;gap:4px;overflow:auto}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 16px}
+.brand .logo{width:34px;height:34px;border-radius:10px;background:linear-gradient(135deg,#14b8a6,#0f766e);display:grid;place-items:center;color:#fff;font-weight:700;font-size:16px}
+.brand b{color:#fff;font-size:15px;display:block}
+.brand small{color:#8fb5af;font-size:11px}
+.nav{display:flex;align-items:center;gap:10px;width:100%;border:0;background:transparent;color:#cfe3e0;padding:9px 10px;border-radius:9px;text-align:left}
+.nav:hover{background:rgba(255,255,255,.07)}
+.nav.active{background:#134e48;color:#fff}
+.nav .ic{width:20px;text-align:center}
+.nav .badge{margin-left:auto;background:#f59e0b;color:#1f1300;border-radius:10px;padding:0 7px;font-size:11px;font-weight:700}
+.nav-sep{font-size:10px;letter-spacing:.08em;color:#6f9a93;text-transform:uppercase;padding:14px 10px 4px}
+.side-foot{margin-top:auto;font-size:11px;color:#7fa7a0;padding:10px 8px;border-top:1px solid rgba(255,255,255,.08)}
+.side-foot .dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:#22c55e;margin-right:6px}
+
+/* main */
+main{overflow:auto;display:flex;flex-direction:column;min-width:0}
+.topbar{display:flex;align-items:center;gap:12px;padding:12px 22px;background:var(--surface);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.topbar h1{font-size:17px;margin:0}
+.topbar .sub{color:var(--muted);font-size:12px}
+.topbar .spacer{flex:1}
+.demo-pill{background:var(--amber-soft);color:#7a5200;border-radius:20px;padding:3px 10px;font-size:11px;font-weight:600}
+.view{padding:20px 22px 40px;display:flex;flex-direction:column;gap:16px}
+.view-head{display:flex;align-items:flex-end;gap:12px;flex-wrap:wrap}
+.view-head h2{margin:0;font-size:20px}
+.view-head p{margin:2px 0 0;color:var(--muted)}
+.view-head .actions{margin-left:auto;display:flex;gap:8px;flex-wrap:wrap}
+
+.btn{border:1px solid var(--line);background:var(--surface);color:var(--text);padding:8px 13px;border-radius:9px;display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:13px;white-space:nowrap}
+.btn:hover{border-color:#c9d1dc;background:#fafbfc}
+.btn.primary{background:var(--brand);border-color:var(--brand);color:#fff}
+.btn.primary:hover{background:#0b5f58}
+.btn.warn{background:#f59e0b;border-color:#f59e0b;color:#1f1300}
+.btn.danger{color:var(--red)}
+.btn.sm{padding:5px 9px;font-size:12px;border-radius:7px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.link{color:var(--blue);background:none;border:0;padding:0;font-weight:600}
+
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.card h3{margin:0 0 4px;font-size:15px}
+.card .hint{color:var(--muted);font-size:12px;margin:0 0 12px}
+.grid{display:grid;gap:16px}
+.g2{grid-template-columns:repeat(2,minmax(0,1fr))}
+.g3{grid-template-columns:repeat(3,minmax(0,1fr))}
+.g-main{grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+@media (max-width:1250px){.g-main,.g2{grid-template-columns:1fr}}
+
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:14px 16px;box-shadow:var(--shadow)}
+.tile .lbl{color:var(--muted);font-size:12px;font-weight:600}
+.tile .val{font-size:26px;font-weight:700;margin-top:4px;letter-spacing:-.02em}
+.tile .delta{font-size:12px;margin-top:2px;color:var(--muted)}
+.tile .delta.good{color:var(--green)}
+.tile.accent{background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;border:0}
+.tile.accent .lbl,.tile.accent .delta{color:#d6f5f0}
+
+table{width:100%;border-collapse:collapse}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--faint);text-align:left;padding:8px 10px;border-bottom:1px solid var(--line);font-weight:600;white-space:nowrap}
+td{padding:9px 10px;border-bottom:1px solid #eef1f5;vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr:hover{background:#fafcfd}
+.tbl-wrap{overflow:auto;max-height:560px}
+.who b{display:block;font-weight:600}
+.who small{color:var(--faint)}
+
+.chip{display:inline-flex;align-items:center;gap:5px;border-radius:20px;padding:2px 9px;font-size:12px;font-weight:600;white-space:nowrap}
+.chip.gray{background:var(--gray-soft);color:#4b5563}
+.chip.blue{background:var(--blue-soft);color:#1b5fae}
+.chip.green{background:var(--green-soft);color:#006b12}
+.chip.amber{background:var(--amber-soft);color:#7a5200}
+.chip.red{background:var(--red-soft);color:#a62627}
+.chip.violet{background:var(--violet-soft);color:#4b32b8}
+.chip.teal{background:var(--brand-soft);color:#0b5f58}
+.chip.pulse::before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor;animation:pulse 1s infinite}
+@keyframes pulse{50%{opacity:.25}}
+.lang{font-size:11px;font-weight:700;color:var(--muted);border:1px solid var(--line);border-radius:5px;padding:0 5px}
+
+.filters{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.fchip{border:1px solid var(--line);background:#fff;border-radius:20px;padding:4px 11px;font-size:12px;font-weight:600;color:var(--muted)}
+.fchip.on{background:var(--text);color:#fff;border-color:var(--text)}
+.search{border:1px solid var(--line);border-radius:9px;padding:7px 11px;min-width:220px;background:#fff}
+
+.feed{display:flex;flex-direction:column;gap:2px;max-height:330px;overflow:auto}
+.feed-item{display:flex;gap:10px;padding:7px 4px;border-bottom:1px dashed #eef1f5;font-size:13px}
+.feed-item .t{color:var(--faint);font-size:11px;min-width:56px;padding-top:2px}
+.feed-item.new{animation:flash 1.2s}
+@keyframes flash{from{background:#fff7d6}to{background:transparent}}
+
+.form{display:grid;gap:12px}
+.form label{display:grid;gap:4px;font-size:12px;font-weight:600;color:var(--muted)}
+.form input,.form select,.form textarea{border:1px solid var(--line);border-radius:8px;padding:8px 10px;background:#fff;font-weight:400;color:var(--text)}
+.form textarea{min-height:86px;resize:vertical}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.row>label{flex:1;min-width:120px}
+.check{display:flex !important;grid-template-columns:none;flex-direction:row;align-items:center;gap:8px;color:var(--text) !important;font-weight:500 !important}
+.note{background:#f8fafc;border:1px dashed #d4dbe5;border-radius:9px;padding:10px 12px;color:var(--muted);font-size:12px}
+.note.warn{background:#fffaf0;border-color:#f1d49a;color:#7a5200}
+.note.ok{background:#f1faf3;border-color:#b9e2c1;color:#006b12}
+
+/* charts */
+.chart-wrap{position:relative}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:6px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.stack{display:flex;gap:2px;height:22px;border-radius:5px;overflow:hidden;margin:8px 0 4px}
+.stack div{height:100%;transition:flex-grow .5s}
+details.tableview summary{cursor:pointer;color:var(--muted);font-size:12px;margin-top:8px}
+details.tableview table{margin-top:6px;font-size:12px}
+#tip{position:fixed;pointer-events:none;background:#17202b;color:#fff;font-size:12px;padding:6px 9px;border-radius:7px;z-index:100;opacity:0;transition:opacity .1s;max-width:260px;white-space:pre-line}
+
+.bars{display:grid;gap:8px}
+.hbar{display:grid;grid-template-columns:130px 1fr 90px;gap:10px;align-items:center;font-size:13px}
+.hbar .track{background:#f0f2f5;border-radius:5px;height:14px;overflow:hidden}
+.hbar .fill{height:100%;border-radius:0 4px 4px 0}
+.hbar .num{text-align:right;font-weight:600}
+
+/* phone panel */
+.phone-panel{width:360px;background:#e9edf2;border-left:1px solid var(--line);display:flex;flex-direction:column;padding:14px 16px;gap:10px;overflow:hidden}
+.phone-panel.hidden{display:none}
+.phone-panel .ph-head{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--muted);font-weight:600}
+.phone-panel select{flex:1;border:1px solid #cfd6df;border-radius:8px;padding:6px 8px;background:#fff;min-width:0}
+.phone{flex:1;min-height:0;background:#111;border-radius:34px;padding:10px;box-shadow:0 10px 30px rgba(0,0,0,.18);display:flex}
+.screen{flex:1;border-radius:26px;overflow:hidden;display:flex;flex-direction:column;background:var(--wa-bg)}
+.wa-top{background:var(--wa);color:#fff;display:flex;align-items:center;gap:10px;padding:12px 14px 10px}
+.wa-top .av{width:34px;height:34px;border-radius:50%;background:#fff;color:var(--brand);display:grid;place-items:center;font-weight:800}
+.wa-top b{font-size:14px;display:block}
+.wa-top small{font-size:11px;opacity:.85}
+.wa-body{flex:1;overflow:auto;padding:12px 10px;display:flex;flex-direction:column;gap:6px;background-color:var(--wa-bg);background-image:radial-gradient(rgba(0,0,0,.035) 1px,transparent 1px);background-size:14px 14px}
+.bub{max-width:86%;padding:7px 9px 4px;border-radius:9px;font-size:13px;box-shadow:0 1px .5px rgba(0,0,0,.13);white-space:normal;word-wrap:break-word}
+.bub.anim{animation:pop .25s}
+@keyframes pop{from{transform:scale(.96);opacity:0}}
+.bub.in{background:#fff;align-self:flex-start;border-top-left-radius:2px}
+.bub.out{background:var(--wa-out);align-self:flex-end;border-top-right-radius:2px}
+.bub .meta{font-size:10px;color:#667781;text-align:right;margin-top:2px}
+.bub .meta .tick{color:#53bdeb}
+.wa-btns{display:flex;flex-direction:column;gap:4px;align-self:flex-start;width:86%}
+.wa-btn{background:#fff;border:0;border-radius:8px;padding:8px;color:#027eb5;font-weight:600;font-size:13px;box-shadow:0 1px .5px rgba(0,0,0,.13)}
+.wa-btn:hover:not(:disabled){background:#f5fbff}
+.wa-btn:disabled{color:#a9b4bd;cursor:default}
+.wa-sys{align-self:center;background:#fff8c4;color:#54656f;font-size:11px;border-radius:7px;padding:4px 9px;text-align:center;max-width:90%}
+.wa-empty{margin:auto;text-align:center;color:#667781;font-size:12px;padding:20px}
+.wa-input{display:flex;gap:6px;padding:8px;background:#f0f2f5}
+.wa-input div{flex:1;background:#fff;border-radius:18px;padding:7px 12px;color:#99a3ab;font-size:12px}
+.ph-foot{font-size:11px;color:var(--muted);text-align:center}
+
+/* chatbot */
+.chat{display:flex;flex-direction:column;height:560px;border-radius:var(--radius);overflow:hidden;border:1px solid var(--line)}
+.chat .wa-body{padding:16px}
+.typing{align-self:flex-start;background:#fff;border-radius:9px;padding:8px 12px;font-size:18px;letter-spacing:2px;color:#999;animation:pulse 1s infinite}
+.qchips{display:flex;flex-wrap:wrap;gap:6px;align-self:flex-start;max-width:90%}
+.qchip{background:#fff;border:1px solid #cde8e4;color:var(--brand);border-radius:16px;padding:5px 11px;font-size:12px;font-weight:600}
+.qchip:hover{background:var(--brand-soft)}
+.chat-input{display:flex;gap:8px;padding:10px;background:#f0f2f5}
+.chat-input input{flex:1;border:0;border-radius:20px;padding:9px 14px}
+
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(10,20,30,.55);display:grid;place-items:center;z-index:50;padding:20px}
+.modal.hidden{display:none}
+.modal-box{background:#fff;border-radius:16px;width:min(980px,100%);max-height:92vh;overflow:auto;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.modal-head{display:flex;align-items:center;padding:14px 18px;border-bottom:1px solid var(--line);gap:10px}
+.modal-head h3{margin:0;font-size:16px}
+.modal-head .x{margin-left:auto;border:0;background:none;font-size:22px;color:var(--muted)}
+.modal-body{padding:18px}
+
+.call-grid{display:grid;grid-template-columns:300px 1fr;gap:18px}
+@media (max-width:820px){.call-grid{grid-template-columns:1fr}}
+.callcard{background:linear-gradient(160deg,#0b2e2b,#134e48);color:#fff;border-radius:16px;padding:22px;text-align:center;display:flex;flex-direction:column;gap:10px;align-items:center}
+.callcard .av{width:84px;height:84px;border-radius:50%;background:rgba(255,255,255,.12);display:grid;place-items:center;font-size:34px;position:relative}
+.callcard .av.live::after{content:"";position:absolute;inset:-8px;border-radius:50%;border:2px solid rgba(94,234,212,.6);animation:ring 1.4s infinite}
+@keyframes ring{from{transform:scale(.9);opacity:1}to{transform:scale(1.25);opacity:0}}
+.callcard .nm{font-size:18px;font-weight:700}
+.callcard .st{font-size:12px;color:#a7d8d1}
+.wave{display:flex;gap:3px;height:34px;align-items:center}
+.wave span{width:4px;border-radius:3px;background:#5eead4;height:6px}
+.wave.on span{animation:wv .9s infinite ease-in-out}
+.wave span:nth-child(2){animation-delay:.1s}.wave span:nth-child(3){animation-delay:.2s}.wave span:nth-child(4){animation-delay:.3s}.wave span:nth-child(5){animation-delay:.4s}.wave span:nth-child(6){animation-delay:.5s}.wave span:nth-child(7){animation-delay:.6s}
+@keyframes wv{0%,100%{height:6px}50%{height:30px}}
+.keypad{display:grid;grid-template-columns:repeat(3,48px);gap:8px;margin-top:6px}
+.keypad button{height:42px;border-radius:50%;border:0;background:rgba(255,255,255,.12);color:#fff;font-size:17px;font-weight:600}
+.keypad button:hover:not(:disabled){background:rgba(255,255,255,.25)}
+.keypad button:disabled{opacity:.35}
+.transcript{background:#f8fafc;border:1px solid var(--line);border-radius:12px;padding:12px;height:330px;overflow:auto;display:flex;flex-direction:column;gap:8px}
+.tline{max-width:85%;padding:8px 11px;border-radius:10px;font-size:13px}
+.tline.ai{background:var(--brand-soft);align-self:flex-start}
+.tline.pt{background:#fff;border:1px solid var(--line);align-self:flex-end}
+.tline small{display:block;font-size:10px;font-weight:700;color:var(--muted);margin-bottom:2px;text-transform:uppercase;letter-spacing:.05em}
+.opts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+
+#toasts{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;gap:8px;z-index:60;align-items:center}
+.toast{background:#17202b;color:#fff;padding:10px 16px;border-radius:10px;font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,.25);animation:pop .25s}
+
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.step{background:#f8fafc;border:1px solid var(--line);border-radius:10px;padding:10px 12px;font-size:12px;color:var(--muted)}
+.step b{display:block;color:var(--text);font-size:13px;margin-bottom:2px}
+.integr{display:flex;gap:12px;align-items:flex-start;padding:12px;border:1px solid var(--line);border-radius:10px}
+.integr .ic{font-size:22px}
+.integr b{display:block}
+.integr small{color:var(--muted)}
+.integr .chip{margin-left:auto}
+.stars{color:#f2a600;letter-spacing:1px}
+.progress{height:8px;background:#eef1f5;border-radius:5px;overflow:hidden}
+.progress div{height:100%;background:var(--brand-2);width:0;transition:width .3s}
+.email-prev{border:1px solid var(--line);border-radius:10px;overflow:hidden;font-size:13px}
+.email-prev .eh{background:#f8fafc;padding:8px 12px;border-bottom:1px solid var(--line);font-size:12px;color:var(--muted)}
+.email-prev .banner{background:linear-gradient(135deg,#0f766e,#14b8a6);color:#fff;padding:18px 16px;font-size:17px;font-weight:700}
+.email-prev .eb{padding:12px 16px;white-space:pre-line}
+.email-prev .cta{display:inline-block;background:var(--brand);color:#fff;border-radius:8px;padding:8px 14px;font-weight:700;margin:0 16px 14px}
+.email-prev .ef{font-size:10px;color:var(--faint);padding:8px 16px;border-top:1px solid var(--line)}
+.guide ol{padding-left:20px;margin:0;display:grid;gap:8px}
+.guide li b{color:var(--brand)}
+.muted{color:var(--muted)}
+.right{text-align:right}
+.nowrap{white-space:nowrap}
+.big-num{font-size:30px;font-weight:800;letter-spacing:-.02em}
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar" id="sidebar"></aside>
+  <main>
+    <div class="topbar" id="topbar"></div>
+    <section class="view" id="view"></section>
+  </main>
+  <aside class="phone-panel" id="phonePanel"></aside>
+</div>
+<div class="modal hidden" id="modal"><div class="modal-box" id="modalBox"></div></div>
+<div id="toasts"></div>
+<div id="tip"></div>
+<input type="file" id="csvFile" accept=".csv,text/csv" hidden>
+
+<script>
+'use strict';
+/* =========================================================
+   MediReach AI – clinic AI receptionist demo
+   Everything runs in the browser with fictional sample data.
+   ========================================================= */
+const LS_KEY = 'llg_reach_demo_v1';
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad = n => String(n).padStart(2,'0');
+let seed = 42;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+const pick = a => a[Math.floor(rnd() * a.length)];
+const R = Math.random;
+const fmtAED = n => 'AED ' + Math.round(n).toLocaleString('en-US');
+const fmtNum = n => Math.round(n).toLocaleString('en-US');
+
+function dayISO(off){ const d = new Date(); d.setDate(d.getDate()+off); return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate()); }
+function fmtDate(iso){ const [y,m,d] = iso.split('-').map(Number); return new Date(y,m-1,d).toLocaleDateString('en-GB',{weekday:'short',day:'numeric',month:'short'}); }
+function fmtTime(t, lang){ let [h,m] = t.split(':').map(Number); const pm = h>=12; const h12 = ((h+11)%12)+1;
+  if (lang==='ar') return h12+':'+pad(m)+(pm?' مساءً':' صباحاً');
+  return h12+':'+pad(m)+(pm?' PM':' AM'); }
+function nowHM(){ const d=new Date(); return pad(d.getHours())+':'+pad(d.getMinutes()); }
+
+/* ---------- reference data (fictional) ---------- */
+const DOCTORS = [
+  {id:'d1', name:'Dr. Sara Haddad', nameAr:'د. سارة حداد', dept:'Dermatology', fee:350},
+  {id:'d2', name:'Dr. Omar Khalil', nameAr:'د. عمر خليل', dept:'Dental', fee:300},
+  {id:'d3', name:'Dr. Priya Menon', nameAr:'د. بريا مينون', dept:'Pediatrics', fee:250},
+  {id:'d4', name:'Dr. Ahmed Rashid', nameAr:'د. أحمد راشد', dept:'Internal Medicine', fee:300},
+  {id:'d5', name:'Dr. Maria Santos', nameAr:'د. ماريا سانتوس', dept:'Physiotherapy', fee:280},
+  {id:'d6', name:'Dr. Lina Farouk', nameAr:'د. لينا فاروق', dept:'OB-GYN', fee:400},
+];
+const DEPT_AR = {'Dermatology':'الجلدية','Dental':'الأسنان','Pediatrics':'الأطفال','Internal Medicine':'الباطنية','Physiotherapy':'العلاج الطبيعي','OB-GYN':'النساء والولادة'};
+const NAMES = {
+  ar:{f:['Ahmed','Fatima','Khalid','Mariam','Omar','Noura','Yousef','Aisha','Hassan','Layla','Saeed','Reem','Hamdan','Mona','Rashid','Hind','Sultan','Amna','Tariq','Salma'],
+      l:['Al Mansoori','Al Hashemi','Saeed','Yousef','Al Ali','Hamdan','Rahman','Ibrahim','Nasser','Al Marri','Abdullah','Al Suwaidi','Saleh','Al Nuaimi','Khoury']},
+  hi:{f:['Rahul','Priya','Arjun','Anjali','Vikram','Sneha','Mohammed','Deepa','Suresh','Kavya','Neha','Ravi','Fathima','Anil','Lakshmi','Imran'],
+      l:['Sharma','Nair','Menon','Gupta','Reddy','Iyer','Faisal','Thomas','Kumar','Pillai','Kapoor','Varghese','Khan','Joseph']},
+  en:{f:['Maria','John','Grace','Emily','Joseph','Anna','David','Sophie','Mark','Olivia','Carlos','Joy','Daniel','Hannah'],
+      l:['Reyes','Mitchell','Dela Cruz','Carter','Santos','Novak','Wilson','Laurent','Bautista','Brown','Mendoza','Garcia','Evans']}
+};
+const LANGS = {en:'English', ar:'العربية', hi:'हिन्दी'};
+const LANG_SHORT = {en:'EN', ar:'AR', hi:'HI'};
+
+/* ---------- message & voice templates ---------- */
+const first = n => n.split(' ')[0];
+const T = {
+ en:{dir:'ltr',
+  reminder:a=>`Hello ${first(a.name)} 👋\n\nThis is a friendly reminder of your appointment at *${S.settings.clinicName}*:\n\n👨‍⚕️ ${doc(a).name} (${doc(a).dept})\n📅 Tomorrow, ${fmtDate(a.date)}\n🕐 ${fmtTime(a.time)}\n\nPlease confirm your visit:`,
+  bConfirm:'✅ Confirm', bRes:'🔁 Reschedule', bCancel:'❌ Cancel',
+  confirmed:a=>`Thank you! Your appointment is confirmed ✅\n\n📍 ${S.settings.address}\nPlease arrive 10 minutes early and bring your Emirates ID and insurance card.`,
+  chooseSlot:'No problem! Please choose a new time for tomorrow:',
+  rescheduled:a=>`Done ✅ Your appointment with ${doc(a).name} is now at *${fmtTime(a.time)}*, ${fmtDate(a.date)}.`,
+  cancelled:'Your appointment has been cancelled. Reply here anytime to book again. Get well soon 🙏',
+  offer:a=>`Good news! A slot just opened with ${doc(a).name} tomorrow at *${fmtTime(a.time)}*. Would you like to take it?`,
+  yesBook:'✅ Yes, book it',
+  missed:a=>`We tried to call you about your appointment tomorrow at ${fmtTime(a.time)} with ${doc(a).name}. Please tap to confirm:`,
+  viaCall:a=>`As discussed on the call, your appointment tomorrow at ${fmtTime(a.time)} is confirmed ✅`,
+  intro:a=>`Hello ${first(a.name)}, this is ${S.settings.agentName}, the virtual assistant from ${S.settings.clinicName}. I'm calling to remind you about your appointment with ${doc(a).name} tomorrow at ${fmtTime(a.time)}. Will you be able to come? You can say yes, or press 1 to confirm, 2 to reschedule, or 3 to cancel.`,
+  cConfirm:a=>`Thank you, ${first(a.name)}. Your appointment is confirmed. Please arrive ten minutes early and bring your Emirates ID and insurance card. Have a lovely day!`,
+  cOffer:(s1,s2)=>`No problem. I have ${s1} or ${s2} available tomorrow. Which one works better for you?`,
+  cResched:t=>`Perfect. Your appointment is now at ${t}. I've sent the details to your WhatsApp. Goodbye!`,
+  cCancelAsk:'I understand, your appointment is cancelled. Would you like us to contact you next week to book a new time?',
+  cCancelYes:"Great, we'll reach out next week. Take care!",
+  cCancelNo:'No problem. You can message us on WhatsApp anytime. Take care!',
+  cHuman:'Of course. Let me connect you to our reception team. Please hold.',
+  pYes:'Yes, I will come.', pRes:'Can I change the time?', pCancel:'Please cancel it.', pHuman:'I want to talk to someone at reception.',
+  pSlot:t=>`${t} is fine.`, pLaterYes:'Yes, please call me next week.', pLaterNo:'No, thank you.'
+ },
+ ar:{dir:'rtl',
+  reminder:a=>`مرحباً ${first(a.name)} 👋\n\nنذكّركم بموعدكم في *${S.settings.clinicName}*:\n\n👨‍⚕️ ${doc(a).nameAr||doc(a).name} (${DEPT_AR[doc(a).dept]||doc(a).dept})\n📅 غداً، ${fmtDate(a.date)}\n🕐 ${fmtTime(a.time,'ar')}\n\nيرجى تأكيد الحضور:`,
+  bConfirm:'✅ تأكيد', bRes:'🔁 تغيير الموعد', bCancel:'❌ إلغاء',
+  confirmed:a=>`شكراً لكم! تم تأكيد موعدكم ✅\n\n📍 ${S.settings.address}\nيرجى الحضور قبل 10 دقائق مع الهوية الإماراتية وبطاقة التأمين.`,
+  chooseSlot:'لا مشكلة! يرجى اختيار الموعد الجديد ليوم غد:',
+  rescheduled:a=>`تم ✅ موعدكم مع ${doc(a).nameAr||doc(a).name} أصبح الساعة *${fmtTime(a.time,'ar')}*، ${fmtDate(a.date)}.`,
+  cancelled:'تم إلغاء موعدكم. راسلونا في أي وقت لحجز موعد جديد 🙏',
+  offer:a=>`خبر سار! أصبح موعد متاحاً مع ${doc(a).nameAr||doc(a).name} غداً الساعة *${fmtTime(a.time,'ar')}*. هل ترغبون بحجزه؟`,
+  yesBook:'✅ نعم، احجزه',
+  missed:a=>`حاولنا الاتصال بكم بخصوص موعدكم غداً الساعة ${fmtTime(a.time,'ar')}. يرجى الضغط للتأكيد:`,
+  viaCall:a=>`كما تم الاتفاق في المكالمة، تم تأكيد موعدكم غداً الساعة ${fmtTime(a.time,'ar')} ✅`,
+  intro:a=>`مرحباً ${first(a.name)}، معك ${S.settings.agentName}، المساعدة الافتراضية من ${S.settings.clinicName}. أتصل لتذكيرك بموعدك مع ${doc(a).nameAr||doc(a).name} غداً الساعة ${fmtTime(a.time,'ar')}. هل ستتمكن من الحضور؟ قل نعم، أو اضغط 1 للتأكيد، 2 لتغيير الموعد، أو 3 للإلغاء.`,
+  cConfirm:a=>`شكراً لك يا ${first(a.name)}. تم تأكيد موعدك. يرجى الحضور قبل عشر دقائق وإحضار الهوية الإماراتية وبطاقة التأمين. يومك سعيد!`,
+  cOffer:(s1,s2)=>`لا مشكلة. لدينا موعد متاح غداً الساعة ${s1} أو الساعة ${s2}. أيهما يناسبك؟`,
+  cResched:t=>`ممتاز. تم تغيير موعدك إلى الساعة ${t}. أرسلنا التفاصيل على الواتساب. مع السلامة!`,
+  cCancelAsk:'تم إلغاء موعدك. هل تريد أن نتواصل معك الأسبوع القادم لحجز موعد جديد؟',
+  cCancelYes:'ممتاز، سنتواصل معك الأسبوع القادم. مع السلامة!',
+  cCancelNo:'لا مشكلة، يمكنك مراسلتنا على الواتساب في أي وقت. مع السلامة!',
+  cHuman:'بالتأكيد، سأحولك الآن إلى موظف الاستقبال. يرجى الانتظار.',
+  pYes:'نعم، سأحضر.', pRes:'هل يمكن تغيير الموعد؟', pCancel:'من فضلك ألغِ الموعد.', pHuman:'أريد التحدث مع موظف الاستقبال.',
+  pSlot:t=>`الساعة ${t} مناسبة.`, pLaterYes:'نعم، اتصلوا بي الأسبوع القادم.', pLaterNo:'لا، شكراً.'
+ },
+ hi:{dir:'ltr',
+  reminder:a=>`नमस्ते ${first(a.name)} 👋\n\n*${S.settings.clinicName}* में आपके अपॉइंटमेंट की याद दिला रहे हैं:\n\n👨‍⚕️ ${doc(a).name} (${doc(a).dept})\n📅 कल, ${fmtDate(a.date)}\n🕐 ${fmtTime(a.time)}\n\nकृपया पुष्टि करें:`,
+  bConfirm:'✅ पुष्टि करें', bRes:'🔁 समय बदलें', bCancel:'❌ रद्द करें',
+  confirmed:a=>`धन्यवाद! आपका अपॉइंटमेंट पक्का हो गया है ✅\n\n📍 ${S.settings.address}\nकृपया 10 मिनट पहले आएं और अपनी Emirates ID और इंश्योरेंस कार्ड साथ लाएं।`,
+  chooseSlot:'कोई बात नहीं! कृपया कल के लिए नया समय चुनें:',
+  rescheduled:a=>`हो गया ✅ ${doc(a).name} के साथ आपका अपॉइंटमेंट अब *${fmtTime(a.time)}*, ${fmtDate(a.date)} को है।`,
+  cancelled:'आपका अपॉइंटमेंट रद्द कर दिया गया है। दोबारा बुक करने के लिए कभी भी मैसेज करें 🙏',
+  offer:a=>`अच्छी खबर! कल *${fmtTime(a.time)}* बजे ${doc(a).name} के साथ एक स्लॉट खाली हुआ है। क्या आप इसे बुक करना चाहेंगे?`,
+  yesBook:'✅ हाँ, बुक करें',
+  missed:a=>`हमने कल ${fmtTime(a.time)} के अपॉइंटमेंट के बारे में आपको कॉल किया था। कृपया पुष्टि के लिए टैप करें:`,
+  viaCall:a=>`कॉल पर बात के अनुसार, कल ${fmtTime(a.time)} का आपका अपॉइंटमेंट पक्का है ✅`,
+  intro:a=>`नमस्ते ${first(a.name)}, मैं ${S.settings.clinicName} से वर्चुअल असिस्टेंट ${S.settings.agentName} बोल रही हूँ। कल ${fmtTime(a.time)} बजे ${doc(a).name} के साथ आपके अपॉइंटमेंट की याद दिलाने के लिए कॉल किया है। क्या आप आ पाएंगे? हाँ कहें, या पुष्टि के लिए 1, समय बदलने के लिए 2, या रद्द करने के लिए 3 दबाएं।`,
+  cConfirm:a=>`धन्यवाद ${first(a.name)}। आपका अपॉइंटमेंट पक्का है। कृपया दस मिनट पहले आएं और Emirates ID और इंश्योरेंस कार्ड साथ लाएं। आपका दिन शुभ हो!`,
+  cOffer:(s1,s2)=>`कोई बात नहीं। कल ${s1} या ${s2} का समय उपलब्ध है। आपके लिए कौन सा ठीक रहेगा?`,
+  cResched:t=>`बढ़िया। आपका अपॉइंटमेंट अब ${t} बजे है। विवरण आपके WhatsApp पर भेज दिया है। धन्यवाद!`,
+  cCancelAsk:'ठीक है, आपका अपॉइंटमेंट रद्द कर दिया गया है। क्या हम अगले हफ्ते नया समय बुक करने के लिए आपसे संपर्क करें?',
+  cCancelYes:'ठीक है, हम अगले हफ्ते संपर्क करेंगे। अपना ध्यान रखें!',
+  cCancelNo:'कोई बात नहीं। आप कभी भी WhatsApp पर मैसेज कर सकते हैं। अपना ध्यान रखें!',
+  cHuman:'ज़रूर, मैं आपको रिसेप्शन टीम से जोड़ रही हूँ। कृपया लाइन पर रहें।',
+  pYes:'हाँ, मैं आऊँगा।', pRes:'क्या समय बदल सकते हैं?', pCancel:'कृपया इसे रद्द कर दीजिए।', pHuman:'मुझे रिसेप्शन से बात करनी है।',
+  pSlot:t=>`${t} ठीक है।`, pLaterYes:'हाँ, अगले हफ्ते कॉल कीजिए।', pLaterNo:'नहीं, धन्यवाद।'
+ }
+};
+
+/* ---------- state ---------- */
+let S;
+function defaultSettings(){ return {
+  productName:'LLG Reach', clinicName:'Sunrise Medical Centre', clinicPhone:'+971 4 000 0000',
+  address:'Al Barsha 1, Dubai', hours:'Sat–Thu 9:00 AM – 9:00 PM · Fri 4:00 PM – 9:00 PM',
+  googleReview:'https://g.page/r/your-clinic/review', agentName:'Layla',
+  reminder1:24, reminder2:3, fallbackCall:true, callAfterHours:4, quietStart:'21:00', quietEnd:'09:00',
+  langs:{en:true, ar:true, hi:true}, insurers:'Daman, AXA, NAS, NextCare, Neuron, MetLife',
+  demoName:'Demo Patient', demoLang:'en', voice:true }; }
+
+function allDoctors(){ return DOCTORS.concat(S.extraDoctors||[]); }
+function doc(a){ return allDoctors().find(d=>d.id===a.doctorId) || DOCTORS[0]; }
+function fakePhone(){ return '+971 5'+pick(['0','2','5','6','8'])+' '+String(100+Math.floor(rnd()*900))+' '+String(1000+Math.floor(rnd()*9000)); }
+function fakeName(g, used){ for(let i=0;i<40;i++){ const n = pick(NAMES[g].f)+' '+pick(NAMES[g].l); if(!used || !used.has(n)){ used && used.add(n); return n; } } return pick(NAMES[g].f)+' '+pick(NAMES[g].l); }
+const TIMES = (()=>{ const t=[]; for(let h=9;h<=20;h++){ t.push(pad(h)+':00', pad(h)+':30'); } return t; })();
+let nextId = 1000;
+const uid = p => p + (nextId++);
+
+function mkAppt(o){ return Object.assign({id:uid('a'), date:dayISO(1), status:'scheduled', source:'Cortex', fate:'confirm', callFate:'confirm', lang:'en', phone:fakePhone()}, o); }
+function rollFate(r){ return r<.62?'confirm': r<.70?'reschedule': r<.78?'cancel':'noreply'; }
+function rollCallFate(r){ return r<.55?'confirm': r<.70?'reschedule': r<.80?'cancel':'voicemail'; }
+
+function genAppts(st){
+  const used = new Set(); const list=[];
+  DOCTORS.forEach(d=>{
+    const avail = TIMES.slice(); const n = 5+Math.floor(rnd()*3);
+    for(let i=0;i<n;i++){
+      const t = avail.splice(Math.floor(rnd()*avail.length),1)[0];
+      if(d.id==='d1' && t==='10:00') continue;
+      const g = pick(['ar','ar','hi','hi','en']);
+      list.push(mkAppt({name:fakeName(g,used), lang:g, doctorId:d.id, time:t, fate:rollFate(rnd()), callFate:rollCallFate(rnd())}));
+    }
+  });
+  list.push(mkAppt({name:st.demoName, lang:st.demoLang, doctorId:'d1', time:'10:00', fate:'manual', callFate:'confirm', demo:true, phone:'+971 50 000 0000'}));
+  return sortAppts(list);
+}
+function sortAppts(l){ return l.sort((a,b)=> a.date===b.date ? a.time.localeCompare(b.time) : a.date.localeCompare(b.date)); }
+
+function genPatients(){
+  const saved = seed; seed = 7; const P=[]; const depts = ['Dental','Dental','Dermatology','Dermatology','Internal Medicine','Internal Medicine','Pediatrics','Physiotherapy','OB-GYN'];
+  for(let i=0;i<1500;i++){
+    const g = pick(['ar','ar','hi','hi','hi','en']); const dept = pick(depts);
+    const gender = dept==='OB-GYN' ? 'F' : (rnd()<.5?'F':'M');
+    const age = dept==='Pediatrics' ? 1+Math.floor(rnd()*13) : 16+Math.floor(rnd()*60);
+    P.push({id:'p'+i, name:fakeName(g), lang:g, dept, gender, age, lastVisit:Math.floor(rnd()*24), consent:rnd()<.78, phone:fakePhone()});
+  }
+  seed = saved; return P;
+}
+const PATIENTS = genPatients();
+
+const RECALL_RULES = [
+  {id:'dental', icon:'🦷', label:'Dental cleaning & check-up', dept:'Dental', months:6, msg:'Hi {name}, it has been 6 months since your last dental check-up at {clinic}. Book your cleaning today and keep your smile healthy 😁'},
+  {id:'derm', icon:'✨', label:'Skin treatment follow-up', dept:'Dermatology', months:3, msg:'Hi {name}, your next skin treatment session with us is due. Reply BOOK to choose a time that suits you.'},
+  {id:'diab', icon:'🩸', label:'Diabetes review (HbA1c)', dept:'Internal Medicine', months:3, msg:'Hi {name}, your 3-monthly HbA1c test and diabetes review is due. Reply BOOK and we will arrange it.'},
+  {id:'vacc', icon:'💉', label:'Child vaccination schedule', dept:'Pediatrics', months:2, msg:'Hi, {name}\'s next vaccination is due as per the UAE schedule. Reply BOOK to reserve a slot with our paediatrician.'},
+  {id:'physio', icon:'🦵', label:'Physiotherapy course drop-off', dept:'Physiotherapy', months:1, msg:'Hi {name}, we noticed you have sessions remaining in your physiotherapy plan. Shall we book your next session?'},
+  {id:'obgyn', icon:'🌸', label:'Annual well-woman check', dept:'OB-GYN', months:12, msg:'Hi {name}, your annual well-woman check-up is due. Reply BOOK to schedule with our OB-GYN.'},
+];
+
+function genWaitlist(){ return [
+  {id:'w1', name:'Hamdan Al Suwaidi', lang:'ar', doctorId:'d1', since:'3 days', phone:'+971 50 312 4471'},
+  {id:'w2', name:'Neha Kapoor', lang:'hi', doctorId:'d2', since:'1 day', phone:'+971 55 870 1204'},
+  {id:'w3', name:'Carlos Mendoza', lang:'en', doctorId:'d4', since:'2 days', phone:'+971 52 446 9032'},
+  {id:'w4', name:'Mona Saleh', lang:'ar', doctorId:'any', since:'5 days', phone:'+971 56 118 7745'},
+  {id:'w5', name:'Arjun Pillai', lang:'hi', doctorId:'d6', since:'1 day', phone:'+971 58 902 3316'},
+]; }
+function genCampaigns(){ return [
+  {id:'c1', title:'Winter Skin Glow – 20% off HydraFacial', channel:'email', when:'12 Dec', audience:1820, delivered:1784, opened:742, clicked:118, booked:41, revenue:14350},
+  {id:'c2', title:'Free Diabetes Screening Week', channel:'both', when:'28 Nov', audience:960, delivered:951, opened:802, clicked:164, booked:63, revenue:18900},
+]; }
+function genFeedback(){
+  const items = [
+    [5,'Dr. Omar was very gentle, and the reminder on WhatsApp was really helpful.','d2'],
+    [5,'Quick service, no waiting. Booking via WhatsApp was easy.','d3'],
+    [4,'Good doctor. Parking was a bit difficult.','d4'],
+    [2,'Waited 40 minutes past my appointment time.','d1'],
+    [5,'Excellent physiotherapy session, very professional.','d5'],
+    [5,'ممتاز، شكراً للفريق على الاهتمام','d6'],
+    [3,'Reception phone was busy when I tried calling.','d4'],
+    [5,'Loved the follow-up message after my visit!','d1'],
+  ];
+  const used = new Set();
+  return items.map((it,i)=>({id:'f'+i, name:fakeName(pick(['ar','hi','en']),used), rating:it[0], comment:it[1], doctorId:it[2],
+    when:(i<4?'Yesterday ':'2 days ago ')+pick(['5:40 PM','7:15 PM','11:20 AM','8:05 PM','1:30 PM']),
+    action: it[0]>=4 ? 'review' : (i===6?'resolved':'alert')}));
+}
+
+function freshState(){
+  seed = 42; nextId = 1000;
+  const settings = defaultSettings();
+  const s = {settings, extraDoctors:[], appts:[], waitlist:genWaitlist(), chats:{}, calls:[], activity:[], campaigns:genCampaigns(),
+    feedback:genFeedback(), recallSent:{}, recallRule:'dental', bot:{msgs:[], flow:null}, apptFilter:'all', apptSearch:'',
+    stats:{remindersMonth:1124, aiCallsMonth:286, inboundMonth:412, slotsFilled:41, recovered:12450, reviewsMonth:37},
+    roi:{perDay:50, noShow:20, fee:300, days:26, reduction:40, plan:2500, usage:900},
+    draft:{title:'New Year Smile Offer – Free consultation + 25% off whitening', dept:'Dental', gender:'all', ageMin:18, ageMax:65, lastVisit:'6', channel:'email',
+      message:'Start 2027 with a brighter smile! Book a free dental consultation and get 25% off teeth whitening this January.', permit:''},
+    view:'dashboard', phoneAppt:null, phoneOpen:true, nextId:0 };
+  S = s;
+  s.appts = genAppts(settings);
+  s.phoneAppt = s.appts.find(a=>a.demo).id;
+  s.activity = [
+    {t:'06:00', icon:'📥', text:`Imported ${s.appts.length} appointments for tomorrow from Cortex (daily export)`},
+    {t:'06:01', icon:'🧹', text:'Checked phone numbers and languages · 0 errors'},
+  ];
+  s.nextId = nextId;
+  return s;
+}
+function load(){
+  try{ const raw = localStorage.getItem(LS_KEY); if(raw){ S = JSON.parse(raw); nextId = S.nextId||5000;
+      const tm = dayISO(1); S.appts.forEach(a=>a.date=tm);
+      S.appts.forEach(a=>{ if(a.status==='calling') a.status='noreply'; });
+      S.bot.typing=false; S.launching=null;
+      return; } }catch(e){}
+  freshState();
+}
+let saveT;
+function save(){ clearTimeout(saveT); saveT = setTimeout(()=>{ S.nextId = nextId; try{ localStorage.setItem(LS_KEY, JSON.stringify(S)); }catch(e){} }, 300); }
+
+/* ---------- helpers ---------- */
+const timers = [];
+const later = (ms, fn) => timers.push(setTimeout(fn, ms));
+let tickQueued = false;
+function tick(){ save(); if(tickQueued) return; tickQueued = true; requestAnimationFrame(()=>{ tickQueued=false; render(); }); }
+function log(icon, text){ S.activity.unshift({t:nowHM(), icon, text, fresh:Date.now()}); S.activity = S.activity.slice(0,80); tick(); }
+function toast(msg, ms=3200){ const d=document.createElement('div'); d.className='toast'; d.textContent=msg; $('#toasts').appendChild(d); setTimeout(()=>d.remove(), ms); }
+function addChat(a, m){ (S.chats[a.id] = S.chats[a.id] || []).push(Object.assign({t:nowHM(), ts:Date.now()}, m)); }
+function A(id){ return S.appts.find(a=>a.id===id); }
+const AWAITING = ['sent','delivered','read','voicemail'];
+function freeSlots(doctorId, n=3, after){
+  const taken = new Set(S.appts.filter(a=>a.doctorId===doctorId && a.status!=='cancelled').map(a=>a.time));
+  let list = TIMES.filter(t=>!taken.has(t));
+  if(after) list = list.filter(t=>t>after).concat(list.filter(t=>t<=after));
+  return list.slice(0,n);
+}
+
+const STATUS = {
+  scheduled:['Not sent yet','gray'], sent:['Sent ✓','blue'], delivered:['Delivered ✓✓','blue'], read:['Read ✓✓','blue'],
+  choosing:['Choosing new time','violet'], confirmed:['Confirmed','green'], rescheduled:['Rescheduled','violet'], cancelled:['Cancelled','red'],
+  noreply:['No reply → AI call','amber'], calling:['AI calling…','amber pulse'], voicemail:['Voicemail + WhatsApp','amber'], transferred:['Sent to reception','teal']
+};
+function chip(st){ const [l,c] = STATUS[st]||[st,'gray']; return `<span class="chip ${c}">${esc(l)}</span>`; }
+function outcomeChip(o){ const m={confirmed:['Confirmed','green'],rescheduled:['Rescheduled','violet'],cancelled:['Cancelled','red'],voicemail:['Voicemail','amber'],transferred:['To reception','teal']}; const [l,c]=m[o]||[o,'gray']; return `<span class="chip ${c}">${l}</span>`; }
+
+/* =========================================================
+   Reminder engine
+   ========================================================= */
+function sendReminders(){
+  const list = S.appts.filter(a=>a.status==='scheduled');
+  if(!list.length){ toast('All reminders for tomorrow have already been sent'); return; }
+  log('📤', `Sending ${list.length} WhatsApp reminders for tomorrow (utility template · ~${fmtAED(list.length*0.06)})`);
+  list.forEach((a,i)=>{
+    const b = i*160;
+    later(b, ()=>{ if(a.status!=='scheduled') return; a.status='sent'; addChat(a,{from:'clinic',kind:'reminder',text:T[a.lang].reminder(a)}); S.stats.remindersMonth++; tick(); });
+    later(b+700, ()=>{ if(a.status==='sent'){ a.status='delivered'; tick(); } });
+    if(a.fate==='manual') return;
+    if(a.fate!=='noreply') later(b+1300+R()*800, ()=>{ if(a.status==='delivered'){ a.status='read'; tick(); } });
+    later(b+2600+R()*4200, ()=>{ if(!AWAITING.includes(a.status)) return; resolveReply(a, a.fate, true); });
+  });
+}
+
+function resolveReply(a, kind, auto){
+  const L = T[a.lang];
+  if(kind==='noreply'){ a.status='noreply'; log('⏰', `No reply from ${a.name} after reminder → queued for AI call`); return; }
+  if(kind==='confirm'){
+    addChat(a,{from:'patient',text:L.bConfirm}); addChat(a,{from:'clinic',text:L.confirmed(a)});
+    a.status='confirmed'; log('✅', `${a.name} confirmed on WhatsApp (${fmtTime(a.time)}, ${doc(a).name})`);
+  } else if(kind==='reschedule'){
+    addChat(a,{from:'patient',text:L.bRes});
+    const slots = freeSlots(a.doctorId, 3, a.time);
+    addChat(a,{from:'clinic',kind:'slots',text:L.chooseSlot,slots});
+    a.status='choosing'; log('🔁', `${a.name} asked to reschedule → offered ${slots.length} free slots`);
+    if(auto) later(1200+R()*1200, ()=>{ if(a.status==='choosing'){ addChat(a,{from:'patient',text:'🕐 '+fmtTime(slots[0], a.lang)}); doReschedule(a, slots[0]); } });
+  } else if(kind==='cancel'){
+    addChat(a,{from:'patient',text:L.bCancel}); addChat(a,{from:'clinic',text:L.cancelled});
+    a.status='cancelled'; log('❌', `${a.name} cancelled ${fmtTime(a.time)} with ${doc(a).name} → slot freed`);
+    fillFromWaitlist(a.doctorId, a.time);
+  }
+  tick();
+}
+
+function doReschedule(a, slot, viaCall){
+  const old = a.time; a.time = slot; a.status='rescheduled'; a.oldTime = old;
+  addChat(a,{from:'clinic',text:T[a.lang].rescheduled(a)});
+  sortAppts(S.appts);
+  log('🔁', `${a.name} moved ${fmtTime(old)} → ${fmtTime(slot)}${viaCall?' (by AI call)':''}`);
+  fillFromWaitlist(a.doctorId, old);
+  tick();
+}
+
+function fillFromWaitlist(doctorId, time){
+  const d = allDoctors().find(x=>x.id===doctorId);
+  const w = S.waitlist.find(x=>x.doctorId===doctorId) || S.waitlist.find(x=>x.doctorId==='any');
+  if(!w){ log('🗓️', `Slot ${fmtTime(time)} with ${d.name} is now open (no waitlist match)`); return; }
+  later(1500, ()=>log('💬', `Freed slot ${fmtTime(time)} offered to ${w.name} (waitlist) via WhatsApp`));
+  later(4200, ()=>{
+    if(!S.waitlist.includes(w)) return;
+    S.waitlist = S.waitlist.filter(x=>x!==w);
+    const n = mkAppt({name:w.name, lang:w.lang, doctorId, time, status:'confirmed', source:'Waitlist', phone:w.phone});
+    S.appts.push(n); sortAppts(S.appts);
+    const L = T[n.lang];
+    addChat(n,{from:'clinic',text:L.offer(n)}); addChat(n,{from:'patient',text:L.yesBook}); addChat(n,{from:'clinic',text:L.confirmed(n)});
+    S.stats.slotsFilled++; S.stats.recovered += d.fee;
+    log('💰', `${w.name} accepted → slot refilled automatically (+${fmtAED(d.fee)} saved)`);
+    toast(`💰 Empty slot refilled from waitlist: ${w.name} · +${fmtAED(d.fee)}`);
+  });
+}
+
+/* =========================================================
+   AI calls (bulk auto + live voice)
+   ========================================================= */
+function startAutoCalls(){
+  const q = S.appts.filter(a=>a.status==='noreply');
+  if(!q.length){ toast('No patients waiting for a call'); return; }
+  log('📞', `AI started calling ${q.length} patients who did not reply`);
+  q.forEach((a,i)=> later(i*1700, ()=>{
+    if(a.status!=='noreply') return;
+    a.status='calling'; tick();
+    later(1500, ()=>finishAutoCall(a));
+  }));
+}
+function scriptFor(a, outcome, slot){
+  const L = T[a.lang]; const tx=[{who:'ai',text:L.intro(a)}];
+  if(outcome==='confirmed'){ tx.push({who:'pt',text:L.pYes},{who:'ai',text:L.cConfirm(a)}); }
+  else if(outcome==='rescheduled'){ const s=freeSlots(a.doctorId,2,a.time).map(t=>fmtTime(t,a.lang)); tx.push({who:'pt',text:L.pRes},{who:'ai',text:L.cOffer(s[0],s[1])},{who:'pt',text:L.pSlot(fmtTime(slot,a.lang))},{who:'ai',text:L.cResched(fmtTime(slot,a.lang))}); }
+  else if(outcome==='cancelled'){ tx.push({who:'pt',text:L.pCancel},{who:'ai',text:L.cCancelAsk},{who:'pt',text:L.pLaterNo},{who:'ai',text:L.cCancelNo}); }
+  else if(outcome==='voicemail'){ tx.length=0; tx.push({who:'ai',text:'(No answer – voicemail left, WhatsApp follow-up sent)'}); }
+  return tx;
+}
+function finishAutoCall(a){
+  const f = a.callFate; let outcome; let slot;
+  if(f==='confirm'){ outcome='confirmed'; a.status='confirmed'; addChat(a,{from:'clinic',text:T[a.lang].viaCall(a)}); }
+  else if(f==='reschedule'){ outcome='rescheduled'; slot = freeSlots(a.doctorId,1,a.time)[0]; }
+  else if(f==='cancel'){ outcome='cancelled'; a.status='cancelled'; addChat(a,{from:'clinic',text:T[a.lang].cancelled}); }
+  else { outcome='voicemail'; a.status='voicemail'; addChat(a,{from:'clinic',kind:'reminder',text:T[a.lang].missed(a)}); }
+  const tx = scriptFor(a, outcome, slot);
+  if(outcome==='rescheduled') doReschedule(a, slot, true);
+  if(outcome==='cancelled') fillFromWaitlist(a.doctorId, a.time);
+  S.calls.unshift({id:uid('c'), apptId:a.id, name:a.name, lang:a.lang, outcome, dur: outcome==='voicemail'?22:35+Math.floor(R()*60), at:nowHM(), tx});
+  S.stats.aiCallsMonth++;
+  log('📞', `AI call to ${a.name} (${LANG_SHORT[a.lang]}) → ${outcome}`);
+}
+
+/* ---- live voice call ---- */
+let CS = null; let voices = [];
+function loadVoices(){ try{ voices = speechSynthesis.getVoices(); }catch(e){} }
+if('speechSynthesis' in window){ loadVoices(); speechSynthesis.onvoiceschanged = loadVoices; }
+const LOCALE = {en:'en-US', ar:'ar-AE', hi:'hi-IN'};
+function pickVoice(lang){
+  const pre = {en:'en', ar:'ar', hi:'hi'}[lang];
+  const vs = voices.filter(v=>v.lang && v.lang.toLowerCase().startsWith(pre));
+  const score = v => (/natural|online/i.test(v.name)?4:0) + (/female|aria|jenny|salma|zariyah|fatima|swara|google/i.test(v.name)?2:0) + (/en-gb|en-us|ar-ae|ar-sa|hi-in/i.test(v.lang)?1:0);
+  return vs.sort((a,b)=>score(b)-score(a))[0] || null;
+}
+function hasVoice(lang){ return !!pickVoice(lang); }
+function speak(text, lang){
+  return new Promise(res=>{
+    const fallbackMs = Math.min(9000, 600 + text.length*45);
+    if(!CS || !CS.voiceOn || !('speechSynthesis' in window) || !hasVoice(lang)){ setTimeout(res, Math.min(2200, fallbackMs)); return; }
+    let done=false; const fin=()=>{ if(!done){ done=true; res(); } };
+    const u = new SpeechSynthesisUtterance(text); u.voice = pickVoice(lang); u.lang = LOCALE[lang]; u.rate = lang==='en'?1.02:0.95;
+    u.onend = fin; u.onerror = fin; speechSynthesis.cancel(); speechSynthesis.speak(u);
+    setTimeout(fin, 4000 + text.length*110);
+  });
+}
+function openCall(apptId){
+  const a = A(apptId); if(!a) return;
+  CS = {apptId, lang:a.lang, step:'ring', tx:[], speaking:false, voiceOn:S.settings.voice, prev:a.status, start:0, outcome:null, slots:[]};
+  openModal(); renderCall();
+}
+async function aiSay(text){ CS.speaking=true; CS.tx.push({who:'ai',text}); renderCall(); const mine=CS; await speak(text, CS.lang); if(CS!==mine) return; CS.speaking=false; renderCall(); }
+function ptSay(text){ CS.tx.push({who:'pt',text}); renderCall(); }
+async function callStart(){
+  const a = A(CS.apptId); a.status='calling'; tick();
+  CS.step='talk'; CS.start=Date.now(); renderCall();
+  CS.timer = setInterval(()=>{ const el=$('#callTimer'); if(el && CS) el.textContent = durFmt((Date.now()-CS.start)/1000); }, 500);
+  await aiSay(T[CS.lang].intro(a)); if(CS) { CS.step='q1'; renderCall(); }
+}
+const durFmt = s => Math.floor(s/60)+':'+pad(Math.floor(s%60));
+async function callChoice(kind, val){
+  if(!CS || CS.speaking || CS.step==='done') return;
+  const a = A(CS.apptId); const L = T[CS.lang]; const lang=CS.lang;
+  if(CS.step==='q1'){
+    if(kind==='confirm'){ ptSay(L.pYes); CS.step='wait'; await aiSay(L.cConfirm(a)); endCall('confirmed'); }
+    else if(kind==='reschedule'){ ptSay(L.pRes); CS.slots = freeSlots(a.doctorId,2,a.time); CS.step='wait'; await aiSay(L.cOffer(fmtTime(CS.slots[0],lang), fmtTime(CS.slots[1],lang))); if(CS){CS.step='slot'; renderCall();} }
+    else if(kind==='cancel'){ ptSay(L.pCancel); CS.step='wait'; await aiSay(L.cCancelAsk); if(CS){CS.step='later'; renderCall();} }
+    else if(kind==='human'){ ptSay(L.pHuman); CS.step='wait'; await aiSay(L.cHuman); endCall('transferred'); }
+  } else if(CS.step==='slot' && kind==='slot'){
+    const t = CS.slots[val]; ptSay(L.pSlot(fmtTime(t,lang))); CS.step='wait'; CS.newSlot=t; await aiSay(L.cResched(fmtTime(t,lang))); endCall('rescheduled');
+  } else if(CS.step==='later' && (kind==='yes'||kind==='no')){
+    ptSay(kind==='yes'?L.pLaterYes:L.pLaterNo); CS.step='wait'; await aiSay(kind==='yes'?L.cCancelYes:L.cCancelNo); endCall('cancelled', kind==='yes');
+  }
+}
+function endCall(outcome, callback){
+  if(!CS) return;
+  const a = A(CS.apptId); clearInterval(CS.timer);
+  const dur = Math.max(8, Math.round((Date.now()-CS.start)/1000));
+  CS.step='done'; CS.outcome=outcome; CS.dur=dur;
+  if(outcome==='confirmed'){ a.status='confirmed'; addChat(a,{from:'clinic',text:T[a.lang].viaCall(a)}); }
+  if(outcome==='transferred'){ a.status='transferred'; }
+  if(outcome==='rescheduled'){ doReschedule(a, CS.newSlot, true); }
+  if(outcome==='cancelled'){ a.status='cancelled'; a.callback=!!callback; addChat(a,{from:'clinic',text:T[a.lang].cancelled}); fillFromWaitlist(a.doctorId, a.time); }
+  S.calls.unshift({id:uid('c'), apptId:a.id, name:a.name, lang:CS.lang, outcome, dur, at:nowHM(), tx:CS.tx.slice(), live:true});
+  S.stats.aiCallsMonth++;
+  log('📞', `Live AI call to ${a.name} (${LANG_SHORT[CS.lang]}) → ${outcome}${callback?' · call back next week':''}`);
+  renderCall(); tick();
+}
+function closeCall(){
+  if(!CS) return;
+  try{ speechSynthesis.cancel(); }catch(e){}
+  clearInterval(CS.timer);
+  if(CS.step!=='done'){ const a=A(CS.apptId); if(a && a.status==='calling') a.status = CS.prev; }
+  stopListening(); CS=null; tick();
+}
+/* speech recognition (optional – Chrome/Edge) */
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+let rec=null;
+function stopListening(){ try{ rec && rec.abort(); }catch(e){} rec=null; if(CS){ CS.listening=false; } }
+function listen(){
+  if(!SR || !CS) return;
+  stopListening(); rec = new SR(); rec.lang = LOCALE[CS.lang]; rec.interimResults=false; rec.maxAlternatives=3;
+  CS.listening=true; renderCall();
+  rec.onresult = e => { const said = Array.from(e.results[0]).map(r=>r.transcript.toLowerCase()).join(' | '); CS.listening=false; mapSpeech(said); };
+  rec.onerror = () => { if(CS){ CS.listening=false; renderCall(); toast('Could not hear clearly – please tap an option'); } };
+  rec.onend = () => { if(CS && CS.listening){ CS.listening=false; renderCall(); } };
+  rec.start();
+}
+function mapSpeech(s){
+  const has = arr => arr.some(w=>s.includes(w));
+  if(CS.step==='q1'){
+    if(has(['reception','human','person','someone','agent','موظف','استقبال','रिसेप्शन'])) return callChoice('human');
+    if(has(['cancel','three','إلغاء','الغاء','ألغ','الغي','रद्द','cancel'])) return callChoice('cancel');
+    if(has(['change','reschedul','another','later','two','تغيير','غير','بدل','बदल','समय'])) return callChoice('reschedule');
+    if(has(['yes','yeah','sure','confirm','okay','ok','one','i will','نعم','أكيد','اكيد','ايوه','إن شاء','हाँ','हां','haan','ji','ठीक'])) return callChoice('confirm');
+  } else if(CS.step==='slot'){
+    if(has(['second','two','later','الثاني','الثانية','दूसरा'])) return callChoice('slot',1);
+    return callChoice('slot',0);
+  } else if(CS.step==='later'){
+    if(has(['no','not','لا','नहीं'])) return callChoice('no');
+    return callChoice('yes');
+  }
+  toast('Heard: "'+s.split(' | ')[0]+'" – please tap an option'); renderCall();
+}
+
+/* =========================================================
+   Inbound WhatsApp AI receptionist (scripted demo engine)
+   ========================================================= */
+function botPush(from, text, chips){ S.bot.msgs.push({from, text, chips, t:nowHM(), ts:Date.now()}); }
+function botSend(text){
+  if(!text.trim()) return;
+  botPush('patient', text.trim()); S.bot.typing=true; tick();
+  later(700+R()*500, ()=>{ S.bot.typing=false; botAnswer(text.trim()); tick(); });
+}
+function botAnswer(text){
+  const ar = /[\u0600-\u06FF]/.test(text); const t = text.toLowerCase(); const F = S.bot.flow; const st=S.settings;
+  const has = arr => arr.some(w=>t.includes(w));
+  if(F && F.step==='dept'){
+    const d = Object.keys(DEPT_AR).find(x=>t.includes(x.toLowerCase()) || text.includes(DEPT_AR[x]));
+    if(d) return botSlots(d, F.ar);
+  }
+  if(F && F.step==='slot'){
+    const m = F.slots.find(s=> t.includes(fmtTime(s).toLowerCase()) || text.includes(fmtTime(s,'ar')) || t.includes(s));
+    if(m){ F.slot=m; F.step='name'; return botPush('clinic', F.ar?'ممتاز! ما هو اسمك الكامل؟':'Great choice! May I have the patient\'s full name, please?'); }
+  }
+  if(F && F.step==='name' && text.length>2 && !/[?؟]/.test(text) && text.split(/\s+/).length<=5){
+    const d = DOCTORS.find(x=>x.dept===F.dept);
+    const a = mkAppt({name:text, lang:F.ar?'ar':'en', doctorId:d.id, time:F.slot, status:'confirmed', source:'WhatsApp AI', fate:'confirm'});
+    S.appts.push(a); sortAppts(S.appts); S.stats.inboundMonth++;
+    log('🤖', `AI receptionist booked ${text} with ${d.name} tomorrow ${fmtTime(F.slot)} (from WhatsApp chat)`);
+    S.bot.flow=null;
+    return botPush('clinic', F.ar
+      ? `تم الحجز ✅\n\n👤 ${text}\n👨‍⚕️ ${d.nameAr}\n📅 غداً ${fmtDate(a.date)} الساعة ${fmtTime(F.slot,'ar')}\n📍 ${st.address}\n\nسنرسل لكم تذكيراً قبل الموعد. هل يمكنني مساعدتكم بشيء آخر؟`
+      : `Booked ✅\n\n👤 ${text}\n👨‍⚕️ ${d.name} (${d.dept})\n📅 Tomorrow, ${fmtDate(a.date)} at ${fmtTime(F.slot)}\n📍 ${st.address}\n\nYou will get a reminder before your visit. Anything else I can help with?`,
+      ar?['الموقع','ساعات العمل']:['Where are you located?','Do you accept insurance?']);
+  }
+  if(has(['human','reception','agent','person','staff','موظف','شخص'])){
+    S.stats.inboundMonth++;
+    return botPush('clinic', ar?'سأحولكم الآن إلى فريق الاستقبال 👩‍💼 سيرد عليكم أحدهم خلال دقائق.':'Sure 👩‍💼 I\'ve passed this chat to our reception team. Someone will reply within a few minutes (working hours).');
+  }
+  if(has(['book','appointment','appoint','حجز','موعد','doctor','see a','visit'])){
+    S.bot.flow={step:'dept', ar};
+    return botPush('clinic', ar?'بكل سرور! أي قسم تحتاجون؟':'Happy to help you book! Which department do you need?',
+      Object.keys(DEPT_AR).map(d=>ar?DEPT_AR[d]:d));
+  }
+  if(has(['time','timing','hour','open','close','when','دوام','ساعات','متى','مفتوح'])){
+    return botPush('clinic', ar?'🕘 ساعات العمل:\nالسبت – الخميس: 9 صباحاً – 9 مساءً\nالجمعة: 4 – 9 مساءً\n\nهل تودون حجز موعد؟':`🕘 Our timings:\n${st.hours.replace(' · ','\n')}\n\nWould you like to book an appointment?`, ar?['حجز موعد']:['Book appointment']);
+  }
+  if(has(['where','location','address','map','direction','park','وين','موقع','عنوان','مكان'])){
+    return botPush('clinic', ar?`📍 ${st.address}\nموقف مجاني متوفر للمرضى.\n🗺️ رابط الخريطة: maps.google.com/?q=clinic`:`📍 ${st.address}\nFree patient parking is available.\n🗺️ Map: maps.google.com/?q=clinic`);
+  }
+  if(has(['insurance','daman','thiqa','axa','nas','nextcare','cover','تأمين','ضمان','ثقة'])){
+    return botPush('clinic', ar?`💳 نقبل شركات التأمين التالية:\n${st.insurers}\n\nيرجى إحضار بطاقة التأمين والهوية الإماراتية.`:`💳 We accept these insurance plans:\n${st.insurers}\n\nPlease bring your insurance card and Emirates ID. Would you like to book?`, ar?['حجز موعد']:['Book appointment']);
+  }
+  if(has(['price','cost','fee','charge','how much','سعر','كم','تكلفة','رسوم'])){
+    return botPush('clinic', (ar?'💰 رسوم الاستشارة:\n':'💰 Consultation fees (self-pay):\n')+DOCTORS.map(d=>`• ${ar?DEPT_AR[d.dept]:d.dept}: AED ${d.fee}`).join('\n')+(ar?'\n\nالتأمين قد يغطي معظم التكلفة.':'\n\nMost insurance plans cover a large part of this.'));
+  }
+  if(has(['cancel','reschedule','change my','إلغاء','الغاء','تغيير'])){
+    return botPush('clinic', ar?'يمكنني مساعدتكم. يرجى إرسال رقم الهاتف المسجل لدينا وسأعرض موعدكم.':'I can help with that. Please share the mobile number registered with us and I\'ll pull up your appointment.');
+  }
+  if(has(['hi','hello','hey','salam','مرحبا','السلام','اهلا','أهلا','good morning','good evening'])){
+    return botPush('clinic', ar?`أهلاً بكم في ${st.clinicName} 👋\nأنا ${st.agentName}، المساعدة الذكية. كيف يمكنني مساعدتكم؟`:`Hello and welcome to ${st.clinicName} 👋\nI'm ${st.agentName}, the AI assistant. How can I help you today?`,
+      ar?['حجز موعد','ساعات العمل','الموقع']:['Book appointment','What are your timings?','Do you accept insurance?']);
+  }
+  return botPush('clinic', ar?'عذراً، لم أفهم تماماً. يمكنني مساعدتكم في الحجز، ساعات العمل، الموقع، أو التأمين.':'Sorry, I didn\'t quite get that. I can help with booking, timings, location, insurance or prices, or connect you to reception.',
+    ar?['حجز موعد','التحدث مع موظف']:['Book appointment','Talk to reception']);
+}
+function botSlots(dept, ar){
+  const d = DOCTORS.find(x=>x.dept===dept); const slots = freeSlots(d.id, 3, '10:00');
+  S.bot.flow = {step:'slot', dept, slots, ar};
+  botPush('clinic', ar?`${d.nameAr} (${DEPT_AR[dept]}) متاح غداً في الأوقات التالية:`:`${d.name} (${dept}) has these free slots tomorrow:`, slots.map(s=>fmtTime(s, ar?'ar':'en')));
+}
+
+/* =========================================================
+   Campaigns, recalls, feedback
+   ========================================================= */
+function audience(dr){
+  const m = PATIENTS.filter(p=> (dr.dept==='all'||p.dept===dr.dept) && (dr.gender==='all'||p.gender===dr.gender) && p.age>=+dr.ageMin && p.age<=+dr.ageMax && (dr.lastVisit==='any'||p.lastVisit>=+dr.lastVisit));
+  const ok = m.filter(p=>p.consent).length;
+  return {total:m.length, ok, excluded:m.length-ok};
+}
+function campaignCost(n, ch){ const em=0.0004, wa=0.22; return ch==='email'? n*em : ch==='whatsapp'? n*wa : n*(em+wa); }
+function launchCampaign(){
+  const dr = S.draft; const au = audience(dr);
+  if(!dr.title.trim()){ toast('Please enter a campaign title'); return; }
+  if(!au.ok){ toast('No patients match this audience'); return; }
+  S.launching = {pct:0}; tick();
+  const iv = setInterval(()=>{
+    S.launching.pct += 9+R()*12;
+    if(S.launching.pct>=100){
+      clearInterval(iv); S.launching=null;
+      const n = au.ok; const isWA = dr.channel!=='email';
+      const delivered = Math.round(n*(isWA?.985:.975)); const opened = Math.round(delivered*(isWA?.88:.41)); const clicked=Math.round(opened*(isWA?.16:.14));
+      const booked = Math.max(1,Math.round(n*(isWA?.045:.022))); const fee = (DOCTORS.find(d=>d.dept===dr.dept)||{fee:300}).fee;
+      S.campaigns.unshift({id:uid('c'), title:dr.title, channel:dr.channel, when:'Just now', audience:n, delivered, opened, clicked, booked, revenue:booked*fee, fresh:true});
+      log('📣', `Campaign "${dr.title}" sent to ${fmtNum(n)} opted-in patients via ${dr.channel==='both'?'email + WhatsApp':dr.channel} (cost ~${fmtAED(campaignCost(n,dr.channel))})`);
+      toast(`📣 Campaign sent to ${fmtNum(n)} patients · ${booked} bookings so far`);
+    }
+    tick();
+  }, 280);
+}
+function recallDue(rule){ return PATIENTS.filter(p=>p.dept===rule.dept && p.lastVisit>=rule.months && p.lastVisit<=rule.months+5 && p.consent); }
+function sendFeedbackReq(){
+  const done = S.appts.filter(a=>['confirmed','rescheduled'].includes(a.status)).slice(0,5);
+  const pool = [[5,'Very smooth visit, thank you!'],[5,'شكراً، خدمة ممتازة'],[4,'Doctor explained everything clearly.'],[2,'Billing took too long at the counter.'],[5,'Reminder message was super helpful 👍']];
+  log('⭐', 'Feedback requests sent to today\'s patients (2 hours after visit)');
+  pool.forEach((p,i)=> later(900+i*900, ()=>{
+    const nm = (done[i]&&done[i].name) || fakeName('en');
+    S.feedback.unshift({id:uid('f'), name:nm, rating:p[0], comment:p[1], doctorId:(done[i]&&done[i].doctorId)||'d4', when:'Just now', action:p[0]>=4?'review':'alert', fresh:true});
+    if(p[0]>=4){ S.stats.reviewsMonth++; log('⭐', `${nm} rated ${p[0]}★ → Google review link sent`); }
+    else { log('🚨', `${nm} rated ${p[0]}★ → private alert sent to clinic manager`); toast(`🚨 Unhappy patient caught privately: ${nm} (${p[0]}★)`); }
+  }));
+}
+
+/* =========================================================
+   CSV import / sample export (Cortex daily export)
+   ========================================================= */
+function parseCSV(txt){
+  const rows=[]; let row=[], cur='', q=false;
+  for(let i=0;i<txt.length;i++){ const c=txt[i];
+    if(q){ if(c==='"'){ if(txt[i+1]==='"'){cur+='"';i++;} else q=false; } else cur+=c; }
+    else if(c==='"') q=true; else if(c===','){ row.push(cur); cur=''; }
+    else if(c==='\n'||c==='\r'){ if(c==='\r'&&txt[i+1]==='\n') i++; row.push(cur); rows.push(row); row=[]; cur=''; }
+    else cur+=c; }
+  if(cur||row.length){ row.push(cur); rows.push(row); }
+  return rows.filter(r=>r.some(x=>x.trim()));
+}
+function normTime(s){ const m = String(s).trim().match(/(\d{1,2})[:.](\d{2})\s*(am|pm)?/i); if(!m) return null; let h=+m[1]; const ap=(m[3]||'').toLowerCase(); if(ap==='pm'&&h<12)h+=12; if(ap==='am'&&h===12)h=0; return pad(h)+':'+m[2]; }
+function importCSV(text){
+  const rows = parseCSV(text); if(rows.length<2){ toast('CSV looks empty'); return; }
+  const H = rows[0].map(h=>h.toLowerCase().trim());
+  const col = keys => H.findIndex(h=>keys.some(k=>h.includes(k)));
+  const ci = {name:col(['patient name','name','patient']), phone:col(['mobile','phone','contact']), time:col(['time']), doctor:col(['doctor','physician','provider']), dept:col(['department','dept','specialty','speciality']), lang:col(['lang'])};
+  if(ci.name<0||ci.time<0){ toast('Need at least "Patient Name" and "Time" columns'); return; }
+  const out=[];
+  rows.slice(1).forEach(r=>{
+    const time = normTime(r[ci.time]); if(!time) return;
+    const dn = ci.doctor>=0 ? r[ci.doctor].trim() : ''; const dept = ci.dept>=0 ? r[ci.dept].trim() : 'General Practice';
+    let d = allDoctors().find(x=> dn && (x.name.toLowerCase()===dn.toLowerCase() || x.name.toLowerCase().includes(dn.toLowerCase().replace(/^dr\.?\s*/,''))));
+    if(!d){ d = {id:uid('dx'), name: dn ? (/^dr/i.test(dn)?dn:'Dr. '+dn) : 'Dr. On Duty', nameAr:'', dept, fee:300}; S.extraDoctors.push(d); }
+    let lang = ci.lang>=0 ? r[ci.lang].trim().toLowerCase() : 'en'; lang = lang.startsWith('ar')?'ar': lang.startsWith('hi')?'hi':'en';
+    out.push(mkAppt({name:r[ci.name].trim(), phone: ci.phone>=0 ? r[ci.phone].trim() : '', lang, doctorId:d.id, time, source:'Cortex CSV', fate:rollFate(R()), callFate:rollCallFate(R())}));
+  });
+  if(!out.length){ toast('No valid rows found'); return; }
+  const replace = confirm(`Found ${out.length} appointments in the file.\n\nOK = replace the sample appointments\nCancel = add to the existing list`);
+  if(replace){ S.appts = out; S.chats={}; S.phoneAppt = out[0].id; } else S.appts = S.appts.concat(out);
+  sortAppts(S.appts);
+  log('📥', `Imported ${out.length} appointments from Cortex CSV export`);
+  toast(`📥 Imported ${out.length} appointments`); S.view='appointments'; tick();
+}
+function downloadSample(){
+  const lines = ['Appointment Date,Appointment Time,Patient Name,Mobile,Doctor,Department,Language'];
+  S.appts.slice(0,12).forEach(a=>lines.push([a.date, fmtTime(a.time), '"'+a.name+'"', a.phone, '"'+doc(a).name+'"', doc(a).dept, LANGS[a.lang]==='English'?'English':a.lang==='ar'?'Arabic':'Hindi'].join(',')));
+  const blob = new Blob([lines.join('\r\n')], {type:'text/csv'}); const u = URL.createObjectURL(blob);
+  const l = document.createElement('a'); l.href=u; l.download='cortex_appointments_sample.csv'; document.body.appendChild(l); l.click(); l.remove(); setTimeout(()=>URL.revokeObjectURL(u), 1000);
+}
+
+/* =========================================================
+   Rendering
+   ========================================================= */
+const NAV = [
+  ['dashboard','📊','Dashboard'], ['appointments','📅','Appointments & Reminders'], ['calls','📞','AI Voice Calls'], ['inbox','💬','WhatsApp AI Receptionist'],
+  ['sep','','Grow'], ['campaigns','📣','Offers & Campaigns'], ['recalls','🔄','Recalls & Follow-ups'], ['feedback','⭐','Feedback & Reviews'],
+  ['sep','','Business'], ['roi','💰','ROI Calculator'], ['settings','⚙️','Settings & Integrations'],
+];
+function renderSidebar(){
+  const pending = S.appts.filter(a=>a.status==='scheduled').length;
+  const q = S.appts.filter(a=>a.status==='noreply').length;
+  const alerts = S.feedback.filter(f=>f.action==='alert').length;
+  const badge = {appointments:pending, calls:q, feedback:alerts};
+  $('#sidebar').innerHTML = `<div class="brand"><div class="logo">${esc(S.settings.productName[0]||'M')}</div><div><b>${esc(S.settings.productName)}</b><small>AI Receptionist for Clinics</small></div></div>`+
+    NAV.map(([id,ic,l])=> id==='sep' ? `<div class="nav-sep">${l}</div>` :
+      `<button class="nav ${S.view===id?'active':''}" data-action="go" data-v="${id}"><span class="ic">${ic}</span>${l}${badge[id]?`<span class="badge">${badge[id]}</span>`:''}</button>`).join('')+
+    `<div class="side-foot"><div><span class="dot"></span>Cortex sync · daily 6:00 AM</div><div style="margin-top:4px">🇦🇪 Data hosted in UAE</div></div>`;
+}
+function renderTop(){
+  const titles = Object.fromEntries(NAV.map(n=>[n[0],n[2]]));
+  $('#topbar').innerHTML = `<div><h1>${esc(S.settings.clinicName)}</h1><div class="sub">${titles[S.view]||''} · Today ${fmtDate(dayISO(0))}</div></div>
+    <span class="demo-pill">DEMO · sample data</span><div class="spacer"></div>
+    <button class="btn sm" data-action="guide">🎯 Demo guide</button>
+    <button class="btn sm" data-action="togglePhone">📱 ${S.phoneOpen?'Hide':'Show'} patient phone</button>`;
+}
+function render(){
+  const ae = document.activeElement; const fid = ae && ae.id; const sel = fid && ae.selectionStart!=null ? [ae.selectionStart, ae.selectionEnd] : null;
+  renderSidebar(); renderTop();
+  const v = VIEWS[S.view] || VIEWS.dashboard;
+  $('#view').innerHTML = v();
+  renderPhone();
+  if(fid){ const el = document.getElementById(fid); if(el && el!==ae){ el.focus(); if(sel && el.setSelectionRange) try{ el.setSelectionRange(sel[0], sel[1]); }catch(e){} } }
+  const b = $('#botBody'); if(b) b.scrollTop = b.scrollHeight;
+}
+
+/* ---------- charts ---------- */
+function noShowChart(){
+  const vals = [21,19,23,20,22,21,14,12,11,10,9,10];
+  const W=620, H=230, pl=40, pr=12, pt=18, pb=34, maxV=25;
+  const bw = (W-pl-pr)/vals.length; const y = v => pt + (H-pt-pb)*(1-v/maxV);
+  const weeks = vals.map((_,i)=>{ const d=new Date(); d.setDate(d.getDate()-7*(vals.length-1-i)); return d.toLocaleDateString('en-GB',{day:'numeric',month:'short'}); });
+  let g = '';
+  [0,10,20].forEach(v=>{ g += `<line x1="${pl}" x2="${W-pr}" y1="${y(v)}" y2="${y(v)}" stroke="#e8ecf1"/><text x="${pl-8}" y="${y(v)+4}" text-anchor="end" font-size="11" fill="#8a94a3">${v}%</text>`; });
+  let bars='';
+  vals.forEach((v,i)=>{
+    const x = pl + i*bw + bw*0.18, w = bw*0.64, after = i>=6, col = after ? '#257de0' : '#a3abb7';
+    const top=y(v), base=y(0), r=4;
+    bars += `<path d="M${x},${base} V${top+r} Q${x},${top} ${x+r},${top} H${x+w-r} Q${x+w},${top} ${x+w},${top+r} V${base} Z" fill="${col}"/>`;
+    bars += `<rect x="${pl+i*bw}" y="${pt}" width="${bw}" height="${H-pt-pb}" fill="transparent" data-tip="Week of ${weeks[i]}\nNo-show rate: ${v}%\n${after?'With '+esc(S.settings.productName):'Before (manual calls)'}"/>`;
+    if(i%2===0) bars += `<text x="${pl+i*bw+bw/2}" y="${H-12}" text-anchor="middle" font-size="10.5" fill="#8a94a3">${weeks[i]}</text>`;
+  });
+  const gx = pl+6*bw;
+  const labels = `<text x="${pl+0.5*bw}" y="${y(21)-6}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#17202b">21%</text>
+    <text x="${pl+11.5*bw}" y="${y(10)-6}" text-anchor="middle" font-size="11.5" font-weight="700" fill="#17202b">10%</text>
+    <line x1="${gx}" x2="${gx}" y1="${pt-6}" y2="${H-pb}" stroke="#17202b" stroke-dasharray="3 3"/><text x="${gx+5}" y="${pt+2}" font-size="11" fill="#17202b" font-weight="600">Go-live</text>`;
+  return `<div class="chart-wrap"><svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="Weekly no-show rate fell from about 21% to 10% after go-live">${g}${bars}${labels}</svg></div>
+   <div class="legend"><span><i style="background:#a3abb7"></i>Before (manual reminder calls)</span><span><i style="background:#257de0"></i>With ${esc(S.settings.productName)}</span></div>
+   <details class="tableview"><summary>View as table</summary><table><tr><th>Week of</th><th>No-show rate</th></tr>${vals.map((v,i)=>`<tr><td>${weeks[i]}</td><td>${v}%</td></tr>`).join('')}</table></details>`;
+}
+function statusStack(list){
+  const groups = [
+    ['Confirmed', l=>l.filter(a=>['confirmed','rescheduled'].includes(a.status)).length, '#008a17'],
+    ['Waiting for reply', l=>l.filter(a=>['sent','delivered','read','choosing','voicemail','transferred'].includes(a.status)).length, '#257de0'],
+    ['Needs AI call', l=>l.filter(a=>['noreply','calling'].includes(a.status)).length, '#f2a600'],
+    ['Cancelled (slot freed)', l=>l.filter(a=>a.status==='cancelled').length, '#ec4647'],
+    ['Not sent yet', l=>l.filter(a=>a.status==='scheduled').length, '#c3c9d2'],
+  ].map(([n,f,c])=>[n,f(list),c]);
+  const tot = list.length||1;
+  return `<div class="stack">${groups.filter(g=>g[1]).map(g=>`<div style="flex-grow:${g[1]};background:${g[2]}" data-tip="${g[0]}: ${g[1]} (${Math.round(g[1]/tot*100)}%)"></div>`).join('')}</div>
+    <div class="legend">${groups.map(g=>`<span><i style="background:${g[2]}"></i>${g[0]} <b style="color:#17202b">${g[1]}</b></span>`).join('')}</div>`;
+}
+
+/* ---------- views ---------- */
+const VIEWS = {};
+VIEWS.dashboard = () => {
+  const L = S.appts; const conf = L.filter(a=>['confirmed','rescheduled'].includes(a.status)).length;
+  const pending = L.filter(a=>a.status==='scheduled').length; const q = L.filter(a=>a.status==='noreply').length;
+  const st = S.stats;
+  return `
+  <div class="view-head"><div><h2>Good ${new Date().getHours()<12?'morning':'evening'} 👋</h2><p>Here's what your AI receptionist is doing for ${esc(S.settings.clinicName)}.</p></div>
+    <div class="actions">
+      <button class="btn primary" data-action="sendReminders" ${pending?'':'disabled'}>📤 Send tomorrow's reminders (${pending})</button>
+      <button class="btn warn" data-action="autoCalls" ${q?'':'disabled'}>📞 AI-call non-responders (${q})</button>
+    </div></div>
+  <div class="tiles">
+    <div class="tile accent"><div class="lbl">Revenue recovered this month</div><div class="val">${fmtAED(st.recovered)}</div><div class="delta">${st.slotsFilled} empty slots refilled from waitlist</div></div>
+    <div class="tile"><div class="lbl">Tomorrow's appointments</div><div class="val">${L.length}</div><div class="delta">${conf} confirmed · ${Math.round(conf/(L.length||1)*100)}%</div></div>
+    <div class="tile"><div class="lbl">No-show rate</div><div class="val">10%</div><div class="delta good">▼ from 21% before go-live</div></div>
+    <div class="tile"><div class="lbl">AI calls made (month)</div><div class="val">${fmtNum(st.aiCallsMonth)}</div><div class="delta">≈ ${Math.round(st.aiCallsMonth*3/60)} staff hours saved</div></div>
+    <div class="tile"><div class="lbl">Patient chats & calls answered by AI</div><div class="val">${fmtNum(st.inboundMonth)}</div><div class="delta">incl. after-hours & busy-line</div></div>
+    <div class="tile"><div class="lbl">New Google reviews</div><div class="val">${st.reviewsMonth}</div><div class="delta good">★ 4.7 average this month</div></div>
+  </div>
+  <div class="grid g-main">
+    <div class="card"><h3>Tomorrow's confirmation status</h3><p class="hint">Updates live as patients reply on WhatsApp or answer the AI call.</p>${statusStack(L)}
+      <div class="steps" style="margin-top:14px">
+        <div class="step"><b>1 · 24 h before</b>WhatsApp reminder with Confirm / Reschedule / Cancel buttons</div>
+        <div class="step"><b>2 · No reply in 4 h</b>AI voice call in the patient's language</div>
+        <div class="step"><b>3 · Cancelled?</b>Slot offered to waitlist automatically</div>
+        <div class="step"><b>4 · 3 h before</b>Final reminder with map & parking</div>
+      </div></div>
+    <div class="card"><h3>Live activity</h3><p class="hint">Everything the AI does is logged for reception.</p>
+      <div class="feed">${S.activity.slice(0,40).map(a=>`<div class="feed-item ${a.fresh && Date.now()-a.fresh<1500?'new':''}"><span class="t">${a.t}</span><span>${a.icon}</span><span>${esc(a.text)}</span></div>`).join('')}</div></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>Weekly no-show rate</h3><p class="hint">Sample data from a pilot clinic · hover a bar for details</p>${noShowChart()}</div>
+    <div class="card"><h3>Where your patients reply</h3><p class="hint">Last 30 days · share of confirmations by channel (sample)</p>
+      <div class="bars">${[['WhatsApp button',68,'#257de0'],['AI voice call',19,'#257de0'],['WhatsApp chat (AI)',8,'#257de0'],['Reception (human)',5,'#257de0']].map(([n,v,c])=>
+        `<div class="hbar" data-tip="${n}: ${v}% of confirmations"><span>${n}</span><div class="track"><div class="fill" style="width:${v}%;background:${c}"></div></div><span class="num">${v}%</span></div>`).join('')}</div>
+      <div class="note" style="margin-top:14px">💡 Reception now only handles <b>5%</b> of confirmations. That's 3–4 hours a day freed for patients at the front desk.</div>
+    </div>
+  </div>`;
+};
+
+VIEWS.appointments = () => {
+  const f = S.apptFilter, qs = S.apptSearch.toLowerCase();
+  const FILT = {all:()=>true, pending:a=>['scheduled','sent','delivered','read','choosing','voicemail'].includes(a.status), confirmed:a=>['confirmed','rescheduled'].includes(a.status), call:a=>['noreply','calling'].includes(a.status), cancelled:a=>a.status==='cancelled'};
+  const list = S.appts.filter(FILT[f]).filter(a=>!qs || a.name.toLowerCase().includes(qs) || doc(a).name.toLowerCase().includes(qs) || a.phone.includes(qs));
+  const pending = S.appts.filter(a=>a.status==='scheduled').length; const q = S.appts.filter(a=>a.status==='noreply').length;
+  const cnt = k => S.appts.filter(FILT[k]).length;
+  return `
+  <div class="view-head"><div><h2>Tomorrow · ${fmtDate(dayISO(1))}</h2><p>${S.appts.length} appointments imported from Cortex. Nothing is changed in Cortex.</p></div>
+   <div class="actions">
+    <button class="btn" data-action="importCSV">📥 Import Cortex export (CSV)</button>
+    <button class="btn" data-action="sampleCSV">⬇️ Sample CSV</button>
+    <button class="btn primary" data-action="sendReminders" ${pending?'':'disabled'}>📤 Send reminders (${pending})</button>
+    <button class="btn warn" data-action="autoCalls" ${q?'':'disabled'}>📞 AI-call non-responders (${q})</button>
+   </div></div>
+  <div class="card">
+    <div class="row" style="margin-bottom:10px">
+      <div class="filters">${[['all','All'],['pending','Waiting'],['confirmed','Confirmed'],['call','Needs call'],['cancelled','Cancelled']].map(([k,l])=>`<button class="fchip ${f===k?'on':''}" data-action="apptFilter" data-v="${k}">${l} · ${cnt(k)}</button>`).join('')}</div>
+      <div style="flex:1"></div><input id="apptSearch" class="search" placeholder="🔍 Search patient, doctor, phone" value="${esc(S.apptSearch)}" data-input="apptSearch">
+    </div>
+    <div class="tbl-wrap"><table><thead><tr><th>Time</th><th>Patient</th><th>Doctor</th><th>Lang</th><th>Source</th><th>Status</th><th class="right">Actions</th></tr></thead><tbody>
+    ${list.map(a=>`<tr>
+      <td class="nowrap"><b>${fmtTime(a.time)}</b>${a.oldTime&&a.status==='rescheduled'?`<br><small class="muted"><s>${fmtTime(a.oldTime)}</s></small>`:''}</td>
+      <td class="who"><b>${esc(a.name)}${a.demo?' <span class="chip teal">you</span>':''}</b><small>${esc(a.phone)}</small></td>
+      <td class="who"><b>${esc(doc(a).name)}</b><small>${esc(doc(a).dept)}</small></td>
+      <td><span class="lang">${LANG_SHORT[a.lang]}</span></td>
+      <td><small class="muted">${esc(a.source)}</small></td>
+      <td>${chip(a.status)}${a.callback?' <span class="chip gray">call back next week</span>':''}</td>
+      <td class="right nowrap"><button class="btn sm" data-action="viewChat" data-id="${a.id}" title="Show WhatsApp chat">💬</button>
+        <button class="btn sm" data-action="liveCall" data-id="${a.id}" ${['cancelled','calling'].includes(a.status)?'disabled':''} title="Live AI voice call">📞 Call</button></td></tr>`).join('') || `<tr><td colspan="7" class="muted" style="text-align:center;padding:30px">No appointments match</td></tr>`}
+    </tbody></table></div>
+  </div>
+  <div class="grid g2">
+    <div class="card"><h3>⏳ Waitlist · ${S.waitlist.length} patients</h3><p class="hint">When someone cancels or reschedules, the freed slot is offered here automatically on WhatsApp.</p>
+      <table><thead><tr><th>Patient</th><th>Wants</th><th>Waiting</th></tr></thead><tbody>
+      ${S.waitlist.map(w=>`<tr><td class="who"><b>${esc(w.name)}</b><small>${esc(w.phone)} · ${LANG_SHORT[w.lang]}</small></td><td>${w.doctorId==='any'?'Any doctor':esc(allDoctors().find(d=>d.id===w.doctorId).name)}</td><td class="muted">${w.since}</td></tr>`).join('') || '<tr><td colspan="3" class="muted">Waitlist empty: all freed slots refilled 🎉</td></tr>'}
+      </tbody></table></div>
+    <div class="card"><h3>🔗 How Cortex data comes in</h3><p class="hint">No change to Cortex and no risk to patient records.</p>
+      <div class="steps">
+        <div class="step"><b>Today</b>Reception exports tomorrow's list from Cortex (1 click) → upload here</div>
+        <div class="step"><b>Next</b>Automatic daily file pick-up at 6:00 AM</div>
+        <div class="step"><b>Later</b>Direct API with Cortex vendor (read-only)</div>
+      </div>
+      <div class="note ok" style="margin-top:12px">🔒 We only read: name, mobile, time, doctor. No diagnosis or medical notes ever leave Cortex.</div></div>
+  </div>`;
+};
+
+VIEWS.calls = () => {
+  const q = S.appts.filter(a=>['noreply','calling','voicemail'].includes(a.status));
+  const done = S.calls; const ok = done.filter(c=>['confirmed','rescheduled'].includes(c.outcome)).length;
+  const avg = done.length ? Math.round(done.reduce((s,c)=>s+c.dur,0)/done.length) : 0;
+  return `
+  <div class="view-head"><div><h2>AI Voice Calls</h2><p>The AI calls patients who don't reply on WhatsApp, in Arabic, English or Hindi, from your UAE clinic number.</p></div>
+   <div class="actions"><button class="btn warn" data-action="autoCalls" ${S.appts.some(a=>a.status==='noreply')?'':'disabled'}>📞 Start AI calls (${S.appts.filter(a=>a.status==='noreply').length})</button></div></div>
+  <div class="tiles">
+    <div class="tile"><div class="lbl">In call queue</div><div class="val">${q.length}</div></div>
+    <div class="tile"><div class="lbl">Calls today</div><div class="val">${done.length}</div></div>
+    <div class="tile"><div class="lbl">Resolved by AI</div><div class="val">${done.length?Math.round(ok/done.length*100):0}%</div><div class="delta">confirmed or rescheduled</div></div>
+    <div class="tile"><div class="lbl">Avg. call length</div><div class="val">${durFmt(avg)}</div></div>
+    <div class="tile"><div class="lbl">Cost per call (approx.)</div><div class="val">AED 1</div><div class="delta">vs ~AED 6 of staff time</div></div>
+  </div>
+  <div class="grid">
+    <div class="card"><h3>Call queue</h3><p class="hint">Tap <b>📞 Live call</b> to hear the AI speak (turn your volume up). Use Microsoft Edge for the most natural Arabic voice.</p>
+      <table><thead><tr><th>Patient</th><th>Appointment</th><th>Status</th><th></th></tr></thead><tbody>
+      ${q.map(a=>`<tr><td class="who"><b>${esc(a.name)}</b><small>${esc(a.phone)} · <span class="lang">${LANG_SHORT[a.lang]}</span></small></td><td>${fmtTime(a.time)}<br><small class="muted">${esc(doc(a).name)}</small></td><td>${chip(a.status)}</td>
+        <td class="right"><button class="btn sm primary" data-action="liveCall" data-id="${a.id}" ${a.status==='calling'?'disabled':''}>📞 Live call</button></td></tr>`).join('') ||
+        `<tr><td colspan="4" class="muted" style="padding:20px;text-align:center">Queue is empty. Send reminders first; patients who don't reply appear here.<br><br><button class="btn sm primary" data-action="liveCall" data-id="${S.appts.find(a=>a.demo)?.id||S.appts[0].id}">📞 Try a live call with the demo patient</button></td></tr>`}
+      </tbody></table></div>
+    <div class="card"><h3>Call log</h3><p class="hint">Every call is recorded with a transcript and outcome.</p>
+      <div class="tbl-wrap" style="max-height:420px"><table><thead><tr><th>Time</th><th>Patient</th><th>Outcome</th><th>Length</th><th></th></tr></thead><tbody>
+      ${done.map(c=>`<tr><td>${c.at}</td><td class="who"><b>${esc(c.name)}</b><small>${LANGS[c.lang]}${c.live?' · live':''}</small></td><td>${outcomeChip(c.outcome)}</td><td>${durFmt(c.dur)}</td>
+        <td class="right"><button class="btn sm" data-action="transcript" data-id="${c.id}">📄 Transcript</button></td></tr>`).join('') || '<tr><td colspan="5" class="muted" style="padding:20px;text-align:center">No calls yet today</td></tr>'}
+      </tbody></table></div></div>
+  </div>
+  <div class="card"><h3>📲 Inbound: never miss a patient call</h3><p class="hint">When reception is busy or the clinic is closed, the AI answers, books and answers FAQs, and passes urgent cases to staff.</p>
+    <div class="steps">
+      <div class="step"><b>Busy line / after hours</b>Call forwards to the AI on your same number</div>
+      <div class="step"><b>AI answers</b>Timings, location, insurance, prices, booking</div>
+      <div class="step"><b>Urgent / complex</b>Transferred to the on-duty staff member, with a summary</div>
+      <div class="step"><b>This month</b>${fmtNum(S.stats.inboundMonth)} patient calls & chats handled</div>
+    </div></div>`;
+};
+
+VIEWS.inbox = () => {
+  const m = S.bot.msgs;
+  const lastChips = m.length && m[m.length-1].from==='clinic' ? (m[m.length-1].chips||[]) : [];
+  const starters = ['Hi','What are your timings?','Book appointment','Do you accept Daman insurance?','How much is a consultation?','Where are you located?','مرحبا، أريد حجز موعد','Talk to reception'];
+  return `
+  <div class="view-head"><div><h2>WhatsApp AI Receptionist</h2><p>Patients message your clinic's WhatsApp any time. The AI answers, books and only passes real questions to staff.</p></div>
+    <div class="actions"><button class="btn" data-action="botReset">↺ New chat</button></div></div>
+  <div class="grid g-main">
+    <div class="chat">
+      <div class="wa-top"><div class="av">${esc(S.settings.clinicName[0])}</div><div><b>${esc(S.settings.clinicName)} ✔︎</b><small>AI assistant · typically replies instantly</small></div></div>
+      <div class="wa-body" id="botBody">
+        <div class="wa-sys">🧪 Try it: type like a patient (English or Arabic) or tap a suggestion</div>
+        ${m.map(x=>bubble(x.from==='patient'?'out':'in', x.text, x.t, /[\u0600-\u06FF]/.test(x.text), x.ts)).join('')}
+        ${S.bot.typing?'<div class="typing">•••</div>':''}
+        ${!S.bot.typing ? `<div class="qchips">${(lastChips.length?lastChips:(m.length?[]:starters)).map(c=>`<button class="qchip" data-action="botSend" data-text="${esc(c)}">${esc(c)}</button>`).join('')}</div>`:''}
+      </div>
+      <form class="chat-input" data-action-submit="botForm"><input id="botInput" placeholder="Type a message as a patient…" autocomplete="off"><button class="btn primary" type="submit">Send</button></form>
+    </div>
+    <div class="grid" style="align-content:start">
+      <div class="card"><h3>Quick questions to try</h3><div class="qchips" style="max-width:none">${starters.map(c=>`<button class="qchip" data-action="botSend" data-text="${esc(c)}">${esc(c)}</button>`).join('')}</div></div>
+      <div class="card"><h3>What it handles</h3>
+        <div class="bars" style="margin-top:8px">${[['Booking requests',38],['Timings & location',24],['Insurance questions',17],['Reschedule / cancel',13],['Passed to staff',8]].map(([n,v])=>`<div class="hbar" data-tip="${n}: ${v}% of chats (sample)"><span>${n}</span><div class="track"><div class="fill" style="width:${v*2}%;background:#257de0"></div></div><span class="num">${v}%</span></div>`).join('')}</div>
+        <p class="hint" style="margin-top:10px">Share of inbound chats, last 30 days (sample)</p></div>
+      <div class="note">🔒 Answers come from your clinic's own information (timings, doctors, insurance list, prices). It never gives medical advice; clinical questions go to staff.</div>
+    </div>
+  </div>`;
+};
+
+VIEWS.campaigns = () => {
+  const dr = S.draft; const au = audience(dr);
+  return `
+  <div class="view-head"><div><h2>Offers & Campaigns</h2><p>Send offers to the right patients. Email is almost free; WhatsApp is for high-value offers.</p></div></div>
+  <div class="grid g2">
+    <div class="card"><h3>New campaign</h3><p class="hint">Only patients who agreed to receive offers are included.</p>
+      <div class="form">
+        <label>Campaign title<input data-draft="title" id="d_title" value="${esc(dr.title)}"></label>
+        <label>Message<textarea data-draft="message" id="d_message">${esc(dr.message)}</textarea></label>
+        <div class="row">
+          <label>Department<select data-draft="dept" id="d_dept"><option value="all">All patients</option>${Object.keys(DEPT_AR).map(d=>`<option ${dr.dept===d?'selected':''}>${d}</option>`).join('')}</select></label>
+          <label>Gender<select data-draft="gender" id="d_gender">${[['all','All'],['F','Female'],['M','Male']].map(([v,l])=>`<option value="${v}" ${dr.gender===v?'selected':''}>${l}</option>`).join('')}</select></label>
+        </div>
+        <div class="row">
+          <label>Age from<input type="number" data-draft="ageMin" id="d_ageMin" value="${dr.ageMin}"></label>
+          <label>Age to<input type="number" data-draft="ageMax" id="d_ageMax" value="${dr.ageMax}"></label>
+          <label>Not visited for<select data-draft="lastVisit" id="d_lastVisit">${[['any','Any time'],['3','3+ months'],['6','6+ months'],['12','12+ months']].map(([v,l])=>`<option value="${v}" ${dr.lastVisit===v?'selected':''}>${l}</option>`).join('')}</select></label>
+        </div>
+        <label>Channel<div class="filters">${[['email','📧 Email (≈ free)'],['whatsapp','💬 WhatsApp'],['both','📧 + 💬 Both']].map(([v,l])=>`<button type="button" class="fchip ${dr.channel===v?'on':''}" data-action="draftChannel" data-v="${v}">${l}</button>`).join('')}</div></label>
+        <label>Health-ad approval ref. (DHA / DoH / MOHAP)<input data-draft="permit" id="d_permit" placeholder="e.g. DHA/ADV/2026/…" value="${esc(dr.permit)}"></label>
+        <div id="audBox">${audBox(au, dr)}</div>
+        ${S.launching?`<div class="progress"><div style="width:${Math.min(100,S.launching.pct)}%"></div></div><div class="muted" style="font-size:12px">Sending… ${Math.min(100,Math.round(S.launching.pct))}%</div>`:
+          `<button class="btn primary" data-action="launch">📣 Send campaign to ${fmtNum(au.ok)} patients</button>`}
+      </div></div>
+    <div class="card"><h3>Preview</h3><p class="hint">What the patient receives</p><div id="cPreview">${campaignPreview(dr)}</div></div>
+  </div>
+  <div class="card"><h3>Campaign results</h3><p class="hint">Bookings are tracked automatically when patients book after the message.</p>
+    <div class="tbl-wrap"><table><thead><tr><th>Campaign</th><th>Channel</th><th>Sent</th><th class="right">Delivered</th><th class="right">Opened</th><th class="right">Clicked</th><th class="right">Booked</th><th class="right">Revenue</th></tr></thead><tbody>
+    ${S.campaigns.map(c=>`<tr ${c.fresh?'style="background:#f1faf3"':''}><td><b>${esc(c.title)}</b></td><td>${c.channel==='email'?'📧 Email':c.channel==='whatsapp'?'💬 WhatsApp':'📧 + 💬'}</td><td class="muted">${c.when}</td>
+      <td class="right">${fmtNum(c.delivered)}</td><td class="right">${fmtNum(c.opened)} <small class="muted">(${Math.round(c.opened/c.delivered*100)}%)</small></td><td class="right">${fmtNum(c.clicked)}</td><td class="right"><b>${c.booked}</b></td><td class="right"><b>${fmtAED(c.revenue)}</b></td></tr>`).join('')}
+    </tbody></table></div></div>`;
+};
+function audBox(au, dr){
+  const cost = campaignCost(au.ok, dr.channel);
+  return `<div class="note ok"><b>${fmtNum(au.ok)}</b> patients will receive this · ${fmtNum(au.excluded)} excluded (no marketing consent)<br>
+    Estimated cost: <b>${fmtAED(cost)}</b> ${dr.channel==='email'?'(email ≈ AED 0.0004 each)':dr.channel==='whatsapp'?'(WhatsApp marketing ≈ AED 0.22 each)':'(email + WhatsApp)'}</div>
+    ${dr.permit.trim()?'':'<div class="note warn" style="margin-top:8px">⚠️ Medical advertisements in the UAE may need approval from the health authority. Add the approval reference before sending.</div>'}`;
+}
+function campaignPreview(dr){
+  const nm='Fatima';
+  const wa = `<div style="background:var(--wa-bg);padding:12px;border-radius:10px;display:flex;flex-direction:column;gap:4px">
+    <div class="bub in" style="max-width:100%"><b>${esc(dr.title)}</b><br><br>Hi ${nm}, ${esc(dr.message)}<div class="meta">${nowHM()}</div></div>
+    <div class="wa-btns" style="width:100%"><button class="wa-btn" disabled style="color:#027eb5">📅 Book now</button><button class="wa-btn" disabled style="color:#027eb5">🚫 Stop offers</button></div></div>`;
+  const em = `<div class="email-prev"><div class="eh">From: ${esc(S.settings.clinicName)} &lt;offers@clinic.ae&gt;<br>Subject: ${esc(dr.title)}</div>
+    <div class="banner">${esc(dr.title)}</div><div class="eb">Dear ${nm},\n\n${esc(dr.message)}\n\nWarm regards,\n${esc(S.settings.clinicName)}\n📍 ${esc(S.settings.address)} · ☎ ${esc(S.settings.clinicPhone)}</div>
+    <span class="cta">Book on WhatsApp →</span><div class="ef">You receive this because you opted in to offers from ${esc(S.settings.clinicName)}. Unsubscribe. ${dr.permit?'Approval ref: '+esc(dr.permit):''}</div></div>`;
+  return dr.channel==='email' ? em : dr.channel==='whatsapp' ? wa : em+'<div style="height:12px"></div>'+wa;
+}
+
+VIEWS.recalls = () => {
+  const rule = RECALL_RULES.find(r=>r.id===S.recallRule) || RECALL_RULES[0];
+  const due = recallDue(rule); const sentN = due.filter(p=>S.recallSent[p.id]).length;
+  return `
+  <div class="view-head"><div><h2>Recalls & Follow-ups</h2><p>Bring patients back at the right time: check-ups, chronic care, vaccinations, unfinished treatment plans.</p></div></div>
+  <div class="tiles">${RECALL_RULES.map(r=>{ const d=recallDue(r); const s=d.filter(p=>S.recallSent[p.id]).length; return `
+    <button class="tile" style="text-align:left;cursor:pointer;${r.id===rule.id?'outline:2px solid var(--brand);':''}" data-action="recallRule" data-v="${r.id}">
+      <div class="lbl">${r.icon} ${r.label}</div><div class="val">${d.length-s}</div><div class="delta">due now · every ${r.months} mo · ${s} sent</div></button>`; }).join('')}</div>
+  <div class="grid g-main">
+    <div class="card"><div class="row"><div><h3>${rule.icon} ${rule.label}</h3><p class="hint" style="margin:0">${due.length} patients due (${sentN} already contacted)</p></div><div style="flex:1"></div>
+      <button class="btn primary" data-action="recallAll" ${due.length-sentN?'':'disabled'}>📤 Send to all ${due.length-sentN} due</button></div>
+      <div class="tbl-wrap" style="margin-top:10px;max-height:440px"><table><thead><tr><th>Patient</th><th>Age</th><th>Last visit</th><th>Lang</th><th class="right"></th></tr></thead><tbody>
+      ${due.slice(0,60).map(p=>`<tr><td class="who"><b>${esc(p.name)}</b><small>${esc(p.phone)}</small></td><td>${p.age}</td><td>${p.lastVisit} months ago</td><td><span class="lang">${LANG_SHORT[p.lang]}</span></td>
+        <td class="right">${S.recallSent[p.id]?'<span class="chip green">Sent ✓</span>':`<button class="btn sm" data-action="recallOne" data-id="${p.id}">Send</button>`}</td></tr>`).join('')}
+      </tbody></table></div></div>
+    <div class="grid" style="align-content:start">
+      <div class="card"><h3>Message</h3><p class="hint">Sent on WhatsApp, or email if the patient prefers</p>
+        <div style="background:var(--wa-bg);padding:12px;border-radius:10px"><div class="bub in" style="max-width:100%">${esc(rule.msg.replace('{name}', due[0]?first(due[0].name):'Ahmed').replace('{clinic}', S.settings.clinicName))}<div class="meta">${nowHM()}</div></div>
+        <div class="wa-btns" style="width:100%;margin-top:4px"><button class="wa-btn" disabled style="color:#027eb5">📅 Book a time</button><button class="wa-btn" disabled style="color:#027eb5">⏰ Remind me later</button></div></div></div>
+      <div class="note">💡 Example: a dental clinic with 2,000 patients and 6-month recalls brings back about <b>40–60 extra visits a month</b>, around <b>AED 12,000–18,000</b>.</div>
+    </div>
+  </div>`;
+};
+
+VIEWS.feedback = () => {
+  const F = S.feedback; const avg = F.reduce((s,f)=>s+f.rating,0)/(F.length||1);
+  const alerts = F.filter(f=>f.action==='alert');
+  return `
+  <div class="view-head"><div><h2>Feedback & Google Reviews</h2><p>Happy patients are invited to review you on Google. Unhappy ones reach the manager privately first.</p></div>
+    <div class="actions"><button class="btn primary" data-action="feedbackReq">⭐ Send feedback requests (today's visits)</button></div></div>
+  <div class="tiles">
+    <div class="tile"><div class="lbl">Average rating</div><div class="val">${avg.toFixed(1)} <span class="stars">★</span></div><div class="delta">${F.length} responses</div></div>
+    <div class="tile"><div class="lbl">New Google reviews (month)</div><div class="val">${S.stats.reviewsMonth}</div><div class="delta good">▲ from ~5 a month before</div></div>
+    <div class="tile"><div class="lbl">Open manager alerts</div><div class="val">${alerts.length}</div><div class="delta">caught before they reached Google</div></div>
+  </div>
+  <div class="card"><h3>How it works</h3><div class="steps" style="margin-top:8px">
+    <div class="step"><b>2 h after visit</b>"How was your visit with Dr. X?" ⭐ 1–5 on WhatsApp</div>
+    <div class="step"><b>4–5 ★</b>Thank you + one-tap Google review link</div>
+    <div class="step"><b>1–3 ★</b>"Sorry, what went wrong?" → instant alert to manager</div>
+    <div class="step"><b>Manager</b>Calls the patient back and marks it resolved</div></div></div>
+  <div class="card"><h3>Latest responses</h3>
+    <table><thead><tr><th>Patient</th><th>Rating</th><th>Comment</th><th>Doctor</th><th>When</th><th>Action taken</th></tr></thead><tbody>
+    ${F.map(f=>`<tr ${f.fresh?'style="background:#f8fbff"':''}><td><b>${esc(f.name)}</b></td><td class="stars nowrap">${'★'.repeat(f.rating)}<span style="color:#d5dae1">${'★'.repeat(5-f.rating)}</span></td>
+      <td dir="auto">${esc(f.comment)}</td><td>${esc((allDoctors().find(d=>d.id===f.doctorId)||DOCTORS[0]).name)}</td><td class="muted nowrap">${f.when}</td>
+      <td class="nowrap">${f.action==='review'?'<span class="chip green">Google review link sent</span>':f.action==='alert'?`<span class="chip red">Manager alerted</span> <button class="btn sm" data-action="resolveFb" data-id="${f.id}">Mark resolved</button>`:'<span class="chip gray">Resolved ✓</span>'}</td></tr>`).join('')}
+    </tbody></table></div>`;
+};
+
+VIEWS.roi = () => {
+  const r = S.roi; const res = roiCalc(r);
+  const inp = (k,l,suf,step=1) => `<label>${l}<div class="row" style="gap:6px;flex-wrap:nowrap"><input type="number" step="${step}" id="roi_${k}" data-roi="${k}" value="${r[k]}" style="flex:1;min-width:0">${suf?`<span class="muted">${suf}</span>`:''}</div></label>`;
+  return `
+  <div class="view-head"><div><h2>ROI Calculator</h2><p>Enter the clinic's real numbers to see what the system is worth each month.</p></div></div>
+  <div class="grid g2">
+    <div class="card"><h3>Your clinic</h3><div class="form" style="margin-top:10px">
+      <div class="row">${inp('perDay','Appointments per day','')}${inp('days','Working days / month','')}</div>
+      <div class="row">${inp('noShow','Current no-show rate','%')}${inp('fee','Average visit value','AED')}</div>
+      <div class="row">${inp('reduction','Expected no-show reduction','%')}</div>
+      <div class="row">${inp('plan','Monthly plan','AED')}${inp('usage','Messages & calls (usage)','AED')}</div>
+      <div class="note">Reference: UAE primary care measured a 21% no-show rate; reminder systems typically cut no-shows by 30–50%.</div>
+    </div></div>
+    <div class="grid" style="align-content:start">
+      <div class="tile accent"><div class="lbl">Extra revenue recovered per month</div><div class="big-num">${fmtAED(res.revenue)}</div><div class="delta">${fmtNum(res.recovered)} visits that would have been no-shows</div></div>
+      <div class="tiles">
+        <div class="tile"><div class="lbl">Monthly cost</div><div class="val">${fmtAED(res.cost)}</div></div>
+        <div class="tile"><div class="lbl">Return</div><div class="val">${res.roi.toFixed(1)}×</div><div class="delta good">every AED 1 → AED ${res.roi.toFixed(1)}</div></div>
+        <div class="tile"><div class="lbl">Pays for itself in</div><div class="val">${res.payback} days</div></div>
+        <div class="tile"><div class="lbl">Staff time saved</div><div class="val">${fmtNum(res.hours)} h</div><div class="delta">per month on reminder calls</div></div>
+      </div>
+      <div class="card"><h3>Cost vs. recovered revenue (monthly)</h3>
+        <div class="bars" style="margin-top:10px">
+          <div class="hbar" data-tip="Monthly cost: ${fmtAED(res.cost)}"><span>System cost</span><div class="track"><div class="fill" style="width:${Math.max(2,res.cost/Math.max(res.revenue,res.cost)*100)}%;background:#a3abb7"></div></div><span class="num">${fmtAED(res.cost)}</span></div>
+          <div class="hbar" data-tip="Recovered revenue: ${fmtAED(res.revenue)}"><span>Revenue recovered</span><div class="track"><div class="fill" style="width:${Math.max(2,res.revenue/Math.max(res.revenue,res.cost)*100)}%;background:#257de0"></div></div><span class="num">${fmtAED(res.revenue)}</span></div>
+        </div>
+        <p class="hint" style="margin-top:10px">Not counted: campaigns, recalls, Google reviews, after-hours bookings.</p></div>
+    </div>
+  </div>
+  <div class="card"><h3>Plans</h3><table><thead><tr><th>Plan</th><th>Includes</th><th class="right">Per month</th></tr></thead><tbody>
+    <tr><td><b>Starter</b></td><td>WhatsApp reminders + confirmations, dashboard, Cortex import</td><td class="right">AED 499 – 799</td></tr>
+    <tr><td><b>Pro</b></td><td>Starter + AI voice calls, waitlist refill, recalls, feedback & Google reviews</td><td class="right">AED 1,500 – 2,500</td></tr>
+    <tr><td><b>Growth</b></td><td>Pro + managed offer campaigns, WhatsApp AI receptionist, monthly report</td><td class="right">AED 2,500 – 4,000</td></tr>
+    <tr><td><b>Hospital</b></td><td>Multi-branch, multi-department, custom integration</td><td class="right">Custom</td></tr>
+  </tbody></table><p class="hint" style="margin-top:8px">WhatsApp, call and email usage billed at cost. 30-day pilot · cancel anytime.</p></div>`;
+};
+function roiCalc(r){
+  const month = r.perDay*r.days; const missed = month*r.noShow/100; const recovered = missed*r.reduction/100;
+  const revenue = recovered*r.fee; const cost = (+r.plan)+(+r.usage);
+  return {recovered, revenue, cost, roi: cost? revenue/cost : 0, payback: revenue? Math.max(1,Math.ceil(cost/(revenue/30))) : '–', hours: month*0.8*2.5/60};
+}
+
+VIEWS.settings = () => {
+  const s = S.settings;
+  const inp = (k,l,ph='') => `<label>${l}<input id="s_${k}" data-set="${k}" value="${esc(s[k])}" placeholder="${esc(ph)}"></label>`;
+  return `
+  <div class="view-head"><div><h2>Settings & Integrations</h2><p>Changes apply instantly to messages, calls and the chatbot.</p></div>
+    <div class="actions"><button class="btn danger" data-action="reset">↺ Reset demo data</button></div></div>
+  <div class="grid g2">
+    <div class="card"><h3>Clinic profile</h3><div class="form" style="margin-top:10px">
+      ${inp('clinicName','Clinic name')}${inp('clinicPhone','Clinic phone')}${inp('address','Address')}${inp('hours','Working hours')}
+      ${inp('insurers','Insurance accepted')}${inp('googleReview','Google review link')}
+      <div class="row">${inp('agentName','AI assistant name')}${inp('productName','Product name (your brand)')}</div>
+      <div class="row">${inp('demoName','Demo patient name')}<label>Demo patient language<select data-set="demoLang" id="s_demoLang">${Object.entries(LANGS).map(([k,v])=>`<option value="${k}" ${s.demoLang===k?'selected':''}>${v}</option>`).join('')}</select></label></div>
+    </div></div>
+    <div class="grid" style="align-content:start">
+      <div class="card"><h3>Reminder rules</h3><div class="form" style="margin-top:10px">
+        <div class="row"><label>First reminder (hours before)<input type="number" data-set="reminder1" id="s_reminder1" value="${s.reminder1}"></label><label>Final reminder (hours before)<input type="number" data-set="reminder2" id="s_reminder2" value="${s.reminder2}"></label></div>
+        <label class="check"><input type="checkbox" data-setcheck="fallbackCall" ${s.fallbackCall?'checked':''}> AI voice call if no WhatsApp reply</label>
+        <div class="row"><label>Call after (hours without reply)<input type="number" data-set="callAfterHours" id="s_callAfterHours" value="${s.callAfterHours}"></label><label>Quiet hours (no calls)<input data-set="quietStart" id="s_quietStart" value="${s.quietStart}"></label><label>until<input data-set="quietEnd" id="s_quietEnd" value="${s.quietEnd}"></label></div>
+        <div class="row">${Object.entries(LANGS).map(([k,v])=>`<label class="check"><input type="checkbox" data-setlang="${k}" ${s.langs[k]?'checked':''}> ${v}</label>`).join('')}</div>
+        <label class="check"><input type="checkbox" data-setcheck="voice" ${s.voice?'checked':''}> Play AI voice aloud in live call demo</label>
+      </div></div>
+      <div class="card"><h3>Integrations</h3><div class="grid" style="gap:8px;margin-top:10px">
+        ${[['🗂️','Cortex (clinic records)','Daily appointment export · read-only · API when vendor approves','Connected','green'],
+           ['💬','WhatsApp Business (Meta Cloud API)','Official API · verified clinic number · no reseller fees','Connected','green'],
+           ['📞','UAE voice number','Licensed UAE carrier · calls show the clinic\'s number','Connected','green'],
+           ['📧','Email (offers & newsletters)','Sent from the clinic domain','Connected','green'],
+           ['⭐','Google Business Profile','Review link & rating tracking','Connected','green'],
+           ['🧠','AI engine','Runs in the UAE region · no training on patient data','Active','teal']].map(([i,n,d,st,c])=>`<div class="integr"><span class="ic">${i}</span><div><b>${n}</b><small>${d}</small></div><span class="chip ${c}">${st}</span></div>`).join('')}
+      </div></div>
+      <div class="note ok">🇦🇪 <b>Compliance:</b> patient data stored in a UAE data centre (UAE health data law, Federal Law No. 2 of 2019) · opt-in consent & one-tap unsubscribe · full audit log · role-based staff access.</div>
+    </div>
+  </div>`;
+};
+
+/* ---------- phone ---------- */
+function bubble(dir, text, t, rtl, ts){
+  const html = esc(text).replace(/\*(.+?)\*/g,'<b>$1</b>').replace(/\n/g,'<br>');
+  return `<div class="bub ${dir} ${ts && Date.now()-ts<600?'anim':''}" ${rtl?'dir="rtl"':''}>${html}<div class="meta">${t||''} ${dir==='out'?'':''}${dir==='in'?'':'<span class="tick">✓✓</span>'}</div></div>`;
+}
+function renderPhone(){
+  const P = $('#phonePanel'); P.classList.toggle('hidden', !S.phoneOpen);
+  if(!S.phoneOpen) return;
+  const a = A(S.phoneAppt) || S.appts[0]; if(!a){ P.innerHTML=''; return; }
+  const msgs = S.chats[a.id] || []; const L = T[a.lang];
+  let lastBtnIdx = -1; msgs.forEach((m,i)=>{ if(m.kind) lastBtnIdx=i; });
+  const body = msgs.map((m,i)=>{
+    let h = bubble(m.from==='patient'?'out':'in', m.text, m.t, a.lang==='ar', m.ts);
+    if(m.kind==='reminder'){
+      const on = i===lastBtnIdx && AWAITING.includes(a.status);
+      h += `<div class="wa-btns">${[['confirm',L.bConfirm],['reschedule',L.bRes],['cancel',L.bCancel]].map(([k,l])=>`<button class="wa-btn" data-action="pbtn" data-id="${a.id}" data-k="${k}" ${on?'':'disabled'}>${l}</button>`).join('')}</div>`;
+    }
+    if(m.kind==='slots'){
+      const on = i===lastBtnIdx && a.status==='choosing';
+      h += `<div class="wa-btns">${m.slots.map(s=>`<button class="wa-btn" data-action="pbtn" data-id="${a.id}" data-k="slot" data-v="${s}" ${on?'':'disabled'}>🕐 ${fmtTime(s,a.lang)}</button>`).join('')}</div>`;
+    }
+    return h;
+  }).join('');
+  const lastReminder = [...msgs].reverse().find(m=>m.kind==='reminder');
+  P.innerHTML = `
+    <div class="ph-head">📱 Patient's phone<select data-input="phoneAppt" id="phoneSel">${S.appts.map(x=>`<option value="${x.id}" ${x.id===a.id?'selected':''}>${fmtTime(x.time)} · ${esc(x.name)}${x.demo?' (you)':''}</option>`).join('')}</select></div>
+    <div class="phone"><div class="screen">
+      <div class="wa-top"><div class="av">${esc(S.settings.clinicName[0])}</div><div><b>${esc(S.settings.clinicName)} ✔︎</b><small>Business account</small></div></div>
+      <div class="wa-body" id="waBody">${body || `<div class="wa-empty">No messages yet.<br><br>Click <b>📤 Send reminders</b>${a.demo?'<br>then tap the buttons here as the patient 👆':''}</div>`}</div>
+      <div class="wa-input"><div>Message</div></div>
+    </div></div>
+    <div class="ph-foot">${chip(a.status)} &nbsp;${esc(doc(a).name)} · ${fmtTime(a.time)} · ${LANGS[a.lang]}
+      ${lastReminder?`<br><a class="link" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(lastReminder.text.replace(/\*/g,'*'))}">↗ Preview this message on a real WhatsApp</a>`:''}</div>`;
+  const wb = $('#waBody'); if(wb) wb.scrollTop = wb.scrollHeight;
+}
+
+/* ---------- modals ---------- */
+function openModal(){ $('#modal').classList.remove('hidden'); }
+function closeModal(){ $('#modal').classList.add('hidden'); $('#modalBox').innerHTML=''; closeCall(); }
+function renderCall(){
+  if(!CS) return; const a = A(CS.apptId); const L = T[CS.lang];
+  const speaking = CS.speaking; const step = CS.step;
+  const noVoice = CS.voiceOn && !hasVoice(CS.lang);
+  let opts = '';
+  if(step==='ring') opts = `<button class="btn primary" data-action="callStart">▶ Start call</button>`;
+  if(step==='q1' && !speaking) opts = `<button class="btn" data-action="callChoice" data-k="confirm">1 · ✅ ${esc(L.pYes)}</button><button class="btn" data-action="callChoice" data-k="reschedule">2 · 🔁 ${esc(L.pRes)}</button><button class="btn" data-action="callChoice" data-k="cancel">3 · ❌ ${esc(L.pCancel)}</button><button class="btn" data-action="callChoice" data-k="human">0 · 👩‍💼 ${esc(L.pHuman)}</button>`;
+  if(step==='slot' && !speaking) opts = CS.slots.map((t,i)=>`<button class="btn" data-action="callChoice" data-k="slot" data-v="${i}">🕐 ${esc(L.pSlot(fmtTime(t,CS.lang)))}</button>`).join('');
+  if(step==='later' && !speaking) opts = `<button class="btn" data-action="callChoice" data-k="yes">👍 ${esc(L.pLaterYes)}</button><button class="btn" data-action="callChoice" data-k="no">👎 ${esc(L.pLaterNo)}</button>`;
+  if(['q1','slot','later'].includes(step) && !speaking && SR) opts += `<button class="btn ${CS.listening?'warn':''}" data-action="listen">${CS.listening?'🎙️ Listening… speak now':'🎤 Answer by voice'}</button>`;
+  if(speaking) opts = `<button class="btn sm" data-action="skipSpeech">⏭ Skip voice</button>`;
+  if(step==='done') opts = `<div class="note ok" style="width:100%">✅ Call finished in ${durFmt(CS.dur)} · Outcome: <b>${CS.outcome}</b> · Saved to call log, dashboard updated${['confirmed','rescheduled','cancelled'].includes(CS.outcome)?', WhatsApp confirmation sent':''}.</div><button class="btn primary" data-action="closeModal">Close</button>`;
+  const keyOn = step==='q1' && !speaking;
+  $('#modalBox').innerHTML = `
+   <div class="modal-head"><h3>📞 AI voice call · ${esc(a.name)}</h3>
+     <select data-input="callLang" id="callLang" ${step!=='ring'?'disabled':''} style="margin-left:12px;border:1px solid var(--line);border-radius:7px;padding:4px 6px">${Object.entries(LANGS).map(([k,v])=>`<option value="${k}" ${CS.lang===k?'selected':''}>${v}</option>`).join('')}</select>
+     <label class="check" style="font-size:12px;margin-left:8px"><input type="checkbox" data-action="toggleVoice" ${CS.voiceOn?'checked':''}> 🔊 Voice</label>
+     <button class="x" data-action="closeModal">×</button></div>
+   <div class="modal-body"><div class="call-grid">
+     <div class="callcard">
+       <div class="av ${step!=='done'&&step!=='ring'?'live':''}">${step==='done'?'✅':'🤖'}</div>
+       <div class="nm">${esc(a.name)}</div><div class="st">${esc(a.phone)} · ${LANGS[CS.lang]}</div>
+       <div class="st">${step==='ring'?'Ready to dial from '+esc(S.settings.clinicPhone):step==='done'?'Call ended':'<span id="callTimer">'+durFmt((Date.now()-CS.start)/1000)+'</span> · '+(speaking?esc(S.settings.agentName)+' (AI) speaking…':CS.listening?'Listening…':'Waiting for patient')}</div>
+       <div class="wave ${speaking?'on':''}">${'<span></span>'.repeat(7)}</div>
+       <div class="keypad">${['1','2','3','4','5','6','7','8','9','*','0','#'].map(k=>{ const map={'1':'confirm','2':'reschedule','3':'cancel','0':'human'}; return `<button ${keyOn&&map[k]?`data-action="callChoice" data-k="${map[k]}"`:'disabled'}>${k}</button>`; }).join('')}</div>
+       <div class="st" style="margin-top:4px">Patient can press keys or just speak</div>
+     </div>
+     <div><div class="transcript" id="tx">${CS.tx.length? CS.tx.map(x=>`<div class="tline ${x.who}" dir="auto"><small>${x.who==='ai'?'🤖 '+esc(S.settings.agentName)+' · AI':'👤 Patient'}</small>${esc(x.text)}</div>`).join('') : '<div class="muted" style="margin:auto;text-align:center">Live transcript appears here.<br><br>Press <b>▶ Start call</b>. The AI speaks; you answer as the patient using the buttons, the keypad or your voice.</div>'}</div>
+       ${noVoice?`<div class="note warn" style="margin-top:10px">No ${LANGS[CS.lang]} voice is installed in this browser; the transcript still works. Tip: open this page in Microsoft Edge for natural Arabic & Hindi voices.</div>`:''}
+       <div class="opts">${opts}</div></div>
+   </div></div>`;
+  const tx = $('#tx'); if(tx) tx.scrollTop = tx.scrollHeight;
+}
+function showTranscript(id){
+  const c = S.calls.find(x=>x.id===id); if(!c) return;
+  openModal();
+  $('#modalBox').innerHTML = `<div class="modal-head"><h3>📄 Call transcript · ${esc(c.name)}</h3><span style="margin-left:10px">${outcomeChip(c.outcome)}</span><button class="x" data-action="closeModal">×</button></div>
+   <div class="modal-body"><p class="muted" style="margin-top:0">${c.at} · ${durFmt(c.dur)} · ${LANGS[c.lang]}</p><div class="transcript" style="height:auto;max-height:60vh">${c.tx.map(x=>`<div class="tline ${x.who}" dir="auto"><small>${x.who==='ai'?'🤖 AI':'👤 Patient'}</small>${esc(x.text)}</div>`).join('')}</div></div>`;
+}
+function showGuide(){
+  openModal();
+  $('#modalBox').innerHTML = `<div class="modal-head"><h3>🎯 Demo guide: 10-minute walkthrough</h3><button class="x" data-action="closeModal">×</button></div>
+  <div class="modal-body guide"><ol>
+    <li><b>Dashboard:</b> "Doctor, this is your morning screen. Revenue recovered, no-show rate down from 21% to 10%."</li>
+    <li><b>Appointments:</b> "These come from your Cortex export. We don't touch Cortex." Show <i>Import Cortex export</i>.</li>
+    <li>Click <b>📤 Send reminders</b>. Watch statuses change live and the activity feed fill up.</li>
+    <li>On the <b>patient phone</b> (right), the demo patient gets the WhatsApp reminder. Tap <b>Reschedule</b> or <b>Cancel</b>. A cancellation shows the <b>waitlist refill</b> (toast with AED saved).</li>
+    <li>Click <b>📞 AI-call non-responders</b>. Then open <b>AI Voice Calls</b> → <b>📞 Live call</b> and let him <i>hear</i> the AI in English, then switch to <b>Arabic</b>. Let the doctor answer.</li>
+    <li><b>WhatsApp AI Receptionist:</b> type "Do you accept Daman?" and book an appointment in Arabic.</li>
+    <li><b>Offers & Campaigns:</b> his earlier concern. Email is almost free; WhatsApp only for high-value offers. Show the cost estimate and consent filter.</li>
+    <li><b>Recalls</b> and <b>Feedback & Reviews</b>: extra revenue and Google rating.</li>
+    <li><b>ROI Calculator:</b> enter <i>his</i> appointments/day, no-show % and fee. Close on "pays for itself in X days" and offer a 30-day pilot.</li>
+  </ol>
+  <div class="note" style="margin-top:14px">Before the meeting: Settings → put his clinic name and your name as demo patient. Use <b>Reset demo data</b> to start fresh. Volume up for the voice call. Works offline.</div></div>`;
+}
+
+/* =========================================================
+   Events
+   ========================================================= */
+const ACT = {
+  go:d=>{ S.view=d.v; tick(); $('main').scrollTop=0; },
+  guide:()=>showGuide(),
+  togglePhone:()=>{ S.phoneOpen=!S.phoneOpen; tick(); },
+  sendReminders:()=>sendReminders(),
+  autoCalls:()=>startAutoCalls(),
+  apptFilter:d=>{ S.apptFilter=d.v; tick(); },
+  viewChat:d=>{ S.phoneAppt=d.id; S.phoneOpen=true; tick(); },
+  liveCall:d=>openCall(d.id),
+  pbtn:d=>{ const a=A(d.id); if(!a) return;
+    if(d.k==='slot'){ if(a.status!=='choosing') return; addChat(a,{from:'patient',text:'🕐 '+fmtTime(d.v,a.lang)}); doReschedule(a,d.v); }
+    else { if(!AWAITING.includes(a.status)) return; resolveReply(a,d.k,false); } },
+  callStart:()=>callStart(),
+  callChoice:d=>callChoice(d.k, d.v!=null?+d.v:undefined),
+  skipSpeech:()=>{ try{ speechSynthesis.cancel(); }catch(e){} },
+  listen:()=>listen(),
+  toggleVoice:(d,el)=>{ if(CS){ CS.voiceOn=el.checked; if(!el.checked) try{speechSynthesis.cancel();}catch(e){} } },
+  closeModal:()=>closeModal(),
+  transcript:d=>showTranscript(d.id),
+  botSend:d=>botSend(d.text),
+  botReset:()=>{ S.bot={msgs:[],flow:null}; tick(); },
+  draftChannel:d=>{ S.draft.channel=d.v; tick(); },
+  launch:()=>launchCampaign(),
+  recallRule:d=>{ S.recallRule=d.v; tick(); },
+  recallOne:d=>{ S.recallSent[d.id]=true; const p=PATIENTS.find(x=>x.id===d.id); log('🔄', `Recall sent to ${p.name}`); },
+  recallAll:()=>{ const r=RECALL_RULES.find(x=>x.id===S.recallRule); const due=recallDue(r).filter(p=>!S.recallSent[p.id]); due.forEach(p=>S.recallSent[p.id]=true);
+    log('🔄', `${r.label}: recall sent to ${due.length} patients`); toast(`🔄 ${due.length} recall messages sent`);
+    later(2500, ()=>{ const b=Math.max(1,Math.round(due.length*.18)); log('📅', `${b} patients already booked from the "${r.label}" recall`); toast(`📅 ${b} bookings from recall so far`); }); },
+  feedbackReq:()=>sendFeedbackReq(),
+  resolveFb:d=>{ const f=S.feedback.find(x=>x.id===d.id); if(f){ f.action='resolved'; log('✔️', `Manager resolved feedback from ${f.name}`); } },
+  importCSV:()=>$('#csvFile').click(),
+  sampleCSV:()=>downloadSample(),
+  reset:()=>{ if(confirm('Reset all demo data to the starting point? (Your clinic settings will be kept.)')){ const keep=S.settings; timers.forEach(clearTimeout); localStorage.removeItem(LS_KEY); freshState(); S.settings=Object.assign(S.settings, keep);
+      const d=S.appts.find(a=>a.demo); d.name=keep.demoName; d.lang=keep.demoLang; S.view='settings'; tick(); toast('Demo data reset'); } },
+};
+document.addEventListener('click', e=>{
+  const el = e.target.closest('[data-action]'); if(!el) return;
+  const fn = ACT[el.dataset.action]; if(!fn) return;
+  if(el.tagName!=='INPUT') e.preventDefault();
+  fn(el.dataset, el, e);
+});
+$('#modal').addEventListener('click', e=>{ if(e.target.id==='modal') closeModal(); });
+document.addEventListener('keydown', e=>{ if(e.key==='Escape' && !$('#modal').classList.contains('hidden')) closeModal(); });
+document.addEventListener('submit', e=>{
+  if(e.target.dataset.actionSubmit==='botForm'){ e.preventDefault(); const i=$('#botInput'); const v=i.value; i.value=''; botSend(v); }
+});
+document.addEventListener('input', e=>{
+  const t = e.target, d = t.dataset;
+  if(d.input==='apptSearch'){ S.apptSearch=t.value; tick(); }
+  if(d.draft){ S.draft[d.draft]=t.value; const au=audience(S.draft); const ab=$('#audBox'); if(ab) ab.innerHTML=audBox(au,S.draft); const pv=$('#cPreview'); if(pv) pv.innerHTML=campaignPreview(S.draft);
+    const lb=document.querySelector('[data-action="launch"]'); if(lb) lb.textContent=`📣 Send campaign to ${fmtNum(au.ok)} patients`; save(); }
+  if(d.roi){ S.roi[d.roi]=+t.value||0; tick(); }
+  if(d.set && t.type!=='checkbox' && t.tagName!=='SELECT'){ S.settings[d.set] = t.type==='number' ? +t.value : t.value;
+    if(d.set==='demoName'){ const a=S.appts.find(x=>x.demo); if(a) a.name=t.value; }
+    tick(); }
+});
+document.addEventListener('change', e=>{
+  const t = e.target, d = t.dataset;
+  if(d.input==='phoneAppt'){ S.phoneAppt=t.value; tick(); }
+  if(d.input==='callLang' && CS){ CS.lang=t.value; renderCall(); }
+  if(d.set && t.tagName==='SELECT'){ S.settings[d.set]=t.value; if(d.set==='demoLang'){ const a=S.appts.find(x=>x.demo); if(a) a.lang=t.value; } tick(); }
+  if(d.setcheck){ S.settings[d.setcheck]=t.checked; tick(); }
+  if(d.setlang){ S.settings.langs[d.setlang]=t.checked; tick(); }
+  if(d.draft && t.tagName==='SELECT'){ S.draft[d.draft]=t.value; tick(); }
+});
+$('#csvFile').addEventListener('change', e=>{ const f=e.target.files[0]; if(!f) return; const r=new FileReader(); r.onload=()=>importCSV(String(r.result)); r.readAsText(f); e.target.value=''; });
+/* tooltip */
+const tip = $('#tip');
+document.addEventListener('mousemove', e=>{
+  const el = e.target.closest && e.target.closest('[data-tip]');
+  if(!el){ tip.style.opacity=0; return; }
+  tip.textContent = el.getAttribute('data-tip'); tip.style.opacity=1;
+  const x = Math.min(window.innerWidth-tip.offsetWidth-10, e.clientX+14); tip.style.left=x+'px'; tip.style.top=(e.clientY+16)+'px';
+});
+/* periodic refresh for activity highlight */
+setInterval(()=>{ if(S.view==='dashboard' && S.activity[0] && S.activity[0].fresh && Date.now()-S.activity[0].fresh<3000) tick(); }, 1600);
+
+load();
+const h = location.hash.replace('#','');
+if(h && VIEWS[h]) S.view = h;
+render();
+</script>
+</body>
+</html>
